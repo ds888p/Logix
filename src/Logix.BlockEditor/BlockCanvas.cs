@@ -68,10 +68,24 @@ public sealed class BlockCanvas : FrameworkElement
             typeof(BlockCanvas),
             new FrameworkPropertyMetadata(null, OnSimulationValuesChanged));
 
+    public static readonly DependencyProperty CounterValuesProperty =
+        DependencyProperty.Register(
+            nameof(CounterValues),
+            typeof(IReadOnlyDictionary<Guid, long>),
+            typeof(BlockCanvas),
+            new FrameworkPropertyMetadata(null, OnSimulationValuesChanged));
+
+
     public IReadOnlyDictionary<(Guid BlockId, string PortId), bool>? SimulationValues
     {
         get => (IReadOnlyDictionary<(Guid BlockId, string PortId), bool>?)GetValue(SimulationValuesProperty);
         set => SetValue(SimulationValuesProperty, value);
+    }
+
+    public IReadOnlyDictionary<Guid, long>? CounterValues
+    {
+        get => (IReadOnlyDictionary<Guid, long>?)GetValue(CounterValuesProperty);
+        set => SetValue(CounterValuesProperty, value);
     }
 
     public static readonly DependencyProperty SelectedBlockProperty =
@@ -221,7 +235,17 @@ public sealed class BlockCanvas : FrameworkElement
         DrawText(dc, block.Name, 12, TextBrush, new Point(block.X + 12, block.Y + 7));
         DrawText(dc, block.Kind.ToString(), 11, MutedTextBrush, new Point(block.X + 12, block.Y + 47));
 
-        if (SimulationValues is not null)
+        if (block.Kind == BlockKind.Counter && CounterValues is not null &&
+            CounterValues.TryGetValue(block.Id, out var count))
+        {
+            DrawText(dc, $"COUNT {count}", 9, ActiveSignalBrush,
+                new Point(block.X + 12, block.Y + 69));
+            if (SimulationValues is not null &&
+                SimulationValues.TryGetValue((block.Id, "out"), out var counterOutput))
+                dc.DrawEllipse(counterOutput ? ActiveSignalBrush : MutedTextBrush, null,
+                    new Point(block.X + BlockWidth - 15, block.Y + 45), 5, 5);
+        }
+        else if (SimulationValues is not null)
         {
             var signalPort = block.Kind == BlockKind.Output ? "in" : "out";
             if (SimulationValues.TryGetValue((block.Id, signalPort), out var signal))
