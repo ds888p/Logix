@@ -61,6 +61,34 @@ public sealed class ProjectValidator
                 tagNames.Add(tagName, block);
         }
 
+        var projectTagNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var projectTagIds = new HashSet<Guid>();
+        foreach (var tag in project.Tags)
+        {
+            if (!projectTagIds.Add(tag.Id))
+                issues.Add(new(ValidationSeverity.Error, "TAG003",
+                    $"Duplicate project tag ID '{tag.Id}'."));
+
+            if (string.IsNullOrWhiteSpace(tag.Name) || !IsValidTagName(tag.Name.Trim()))
+            {
+                issues.Add(new(ValidationSeverity.Error, "TAG004",
+                    $"Project tag name '{tag.Name}' is invalid. Use a letter or underscore first, followed by letters, digits or underscores."));
+            }
+            else if (!projectTagNames.Add(tag.Name.Trim()))
+            {
+                issues.Add(new(ValidationSeverity.Error, "TAG005",
+                    $"Project tag name '{tag.Name}' is already defined."));
+            }
+
+            if (!Enum.IsDefined(tag.DataType))
+                issues.Add(new(ValidationSeverity.Error, "TAG006",
+                    $"Project tag '{tag.Name}' has an unsupported data type '{tag.DataType}'."));
+
+            if (tag.DataType == BlockDataType.Real && !double.IsFinite(tag.InitialRealValue))
+                issues.Add(new(ValidationSeverity.Error, "TAG007",
+                    $"Initial value for Real tag '{tag.Name}' must be finite."));
+        }
+
         var connectedInputs = new HashSet<(Guid BlockId, string PortId)>();
         var duplicateConnections = new HashSet<(Guid Source, string SourcePort, Guid Target, string TargetPort)>();
 
