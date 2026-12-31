@@ -32,6 +32,8 @@ public sealed class BlockCanvas : FrameworkElement
     private static readonly Brush PendingPortBrush = Freeze(new SolidColorBrush(Color.FromRgb(255, 190, 92)));
     private static readonly Pen GridPen = MakePen(GridBrush, 1);
     private static readonly Pen WirePen = MakePen(Freeze(new SolidColorBrush(Color.FromRgb(113, 190, 255))), 2);
+    private static readonly Pen ActiveWirePen = MakePen(Freeze(new SolidColorBrush(Color.FromRgb(66, 220, 145))), 3);
+    private static readonly Brush ActiveSignalBrush = Freeze(new SolidColorBrush(Color.FromRgb(66, 220, 145)));
     private static readonly Pen PortPen = MakePen(Freeze(new SolidColorBrush(Color.FromRgb(24, 29, 37))), 1);
     private static readonly Pen PreviewWirePen = MakePen(PendingPortBrush, 2, DashStyles.Dash);
     private static readonly Typeface Typeface = new("Segoe UI");
@@ -58,6 +60,19 @@ public sealed class BlockCanvas : FrameworkElement
             typeof(ObservableCollection<BlockConnection>),
             typeof(BlockCanvas),
             new FrameworkPropertyMetadata(null, OnSceneCollectionChanged));
+
+    public static readonly DependencyProperty SimulationValuesProperty =
+        DependencyProperty.Register(
+            nameof(SimulationValues),
+            typeof(IReadOnlyDictionary<(Guid BlockId, string PortId), bool>),
+            typeof(BlockCanvas),
+            new FrameworkPropertyMetadata(null, OnSimulationValuesChanged));
+
+    public IReadOnlyDictionary<(Guid BlockId, string PortId), bool>? SimulationValues
+    {
+        get => (IReadOnlyDictionary<(Guid BlockId, string PortId), bool>?)GetValue(SimulationValuesProperty);
+        set => SetValue(SimulationValuesProperty, value);
+    }
 
     public static readonly DependencyProperty SelectedBlockProperty =
         DependencyProperty.Register(
@@ -125,6 +140,9 @@ public sealed class BlockCanvas : FrameworkElement
     private static void OnSelectedBlockChanged(DependencyObject dependencyObject, DependencyPropertyChangedEventArgs e)
         => ((BlockCanvas)dependencyObject).InvalidateVisual();
 
+    private static void OnSimulationValuesChanged(DependencyObject dependencyObject, DependencyPropertyChangedEventArgs e)
+        => ((BlockCanvas)dependencyObject).InvalidateVisual();
+
     private void OnCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
         => InvalidateVisual();
 
@@ -183,7 +201,9 @@ public sealed class BlockCanvas : FrameworkElement
 
             var start = GetPortPosition(source, connection.SourcePort, isOutput: true);
             var end = GetPortPosition(target, connection.TargetPort, isOutput: false);
-            DrawWire(dc, start, end, WirePen);
+            var isHigh = SimulationValues is not null &&
+                         SimulationValues.TryGetValue((source.Id, connection.SourcePort), out var value) && value;
+            DrawWire(dc, start, end, isHigh ? ActiveWirePen : WirePen);
         }
     }
 
@@ -200,6 +220,19 @@ public sealed class BlockCanvas : FrameworkElement
 
         DrawText(dc, block.Name, 12, TextBrush, new Point(block.X + 12, block.Y + 7));
         DrawText(dc, block.Kind.ToString(), 11, MutedTextBrush, new Point(block.X + 12, block.Y + 47));
+
+        if (SimulationValues is not null)
+        {
+            var signalPort = block.Kind == BlockKind.Output ? "in" : "out";
+            if (SimulationValues.TryGetValue((block.Id, signalPort), out var signal))
+            {
+                dc.DrawEllipse(signal ? ActiveSignalBrush : MutedTextBrush, null,
+                    new Point(block.X + BlockWidth - 15, block.Y + 45), 5, 5);
+                DrawText(dc, signal ? "HIGH" : "LOW", 9,
+                    signal ? ActiveSignalBrush : MutedTextBrush,
+                    new Point(block.X + 12, block.Y + 69));
+            }
+        }
 
         foreach (var port in GetInputPorts(block.Kind))
             DrawPort(dc, GetPortPosition(block, port, isOutput: false), InputPortBrush);
