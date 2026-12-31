@@ -18,4 +18,7 @@ public sealed class BlockNode
 
     /// <summary>TON preset duration in milliseconds. Ignored by other block kinds.</summary>
     public int PresetMilliseconds { get; set; } = 1000;
+
+    /// <summary>CTU preset count. Ignored by other block kinds.</summary>
+    public int PresetCount { get; set; } = 1;
 }
