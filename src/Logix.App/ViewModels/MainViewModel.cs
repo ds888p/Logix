@@ -16,6 +16,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private BlockNode? _selectedBlock;
     private string _projectName = "Untitled";
     private string _simulationStatus = "Simulation stopped";
+    private string _timerPresetText = string.Empty;
+    private string _timerPresetValidationMessage = string.Empty;
     private bool _isSimulationRunning;
     private IReadOnlyDictionary<(Guid BlockId, string PortId), bool> _simulationValues =
         new Dictionary<(Guid, string), bool>();
@@ -32,7 +34,50 @@ public sealed class MainViewModel : INotifyPropertyChanged
             if (ReferenceEquals(_selectedBlock, value)) return;
             _selectedBlock = value;
             OnPropertyChanged();
+            OnPropertyChanged(nameof(IsTimerSelected));
+            TimerPresetText = value?.Kind == BlockKind.TimerOnDelay
+                ? value.PresetMilliseconds.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                : string.Empty;
             DeleteSelectedCommand.NotifyCanExecuteChanged();
+        }
+    }
+
+    public bool IsTimerSelected => SelectedBlock?.Kind == BlockKind.TimerOnDelay;
+
+    public string TimerPresetText
+    {
+        get => _timerPresetText;
+        set
+        {
+            if (_timerPresetText == value) return;
+            _timerPresetText = value;
+            OnPropertyChanged();
+
+            if (SelectedBlock?.Kind != BlockKind.TimerOnDelay)
+                return;
+
+            if (int.TryParse(value, System.Globalization.NumberStyles.None,
+                    System.Globalization.CultureInfo.InvariantCulture, out var milliseconds) &&
+                milliseconds > 0)
+            {
+                SelectedBlock.PresetMilliseconds = milliseconds;
+                TimerPresetValidationMessage = string.Empty;
+            }
+            else
+            {
+                TimerPresetValidationMessage = "Enter a whole number greater than zero.";
+            }
+        }
+    }
+
+    public string TimerPresetValidationMessage
+    {
+        get => _timerPresetValidationMessage;
+        private set
+        {
+            if (_timerPresetValidationMessage == value) return;
+            _timerPresetValidationMessage = value;
+            OnPropertyChanged();
         }
     }
 
@@ -202,6 +247,9 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
     public async Task SaveProjectAsync(string path, CancellationToken cancellationToken = default)
     {
+        if (!string.IsNullOrEmpty(TimerPresetValidationMessage))
+            throw new InvalidOperationException("The selected TON preset is invalid. Enter a positive whole number before saving.");
+
         var project = new BlockProject
         {
             Name = ProjectName,
