@@ -14,6 +14,8 @@ public sealed class ScanCycleEngine
 
     public TimeSpan ElapsedTime { get; private set; }
 
+    public BlockRuntimeStateStore RuntimeStates { get; } = new();
+
     public ScanCycleEngine()
         : this(new SimulationEngine())
     {
@@ -44,20 +46,23 @@ public sealed class ScanCycleEngine
             ? new Dictionary<Guid, bool>()
             : new Dictionary<Guid, bool>(digitalInputs);
 
-        var simulation = _simulationEngine.Execute(project, inputSnapshot);
+        var simulation = _simulationEngine.ExecuteScan(
+            project, inputSnapshot, RuntimeStates, elapsedSincePreviousScan);
         if (!simulation.Succeeded)
             return new ScanCycleResult(CycleCount, ElapsedTime, simulation);
 
+        RuntimeStates.RemoveBlocksNotIn(project);
         CycleCount++;
         ElapsedTime += elapsedSincePreviousScan;
 
         return new ScanCycleResult(CycleCount, ElapsedTime, simulation);
     }
 
-    /// <summary>Resets scan metrics. The next successful scan is cycle one.</summary>
+    /// <summary>Resets scan metrics and all stateful block instances.</summary>
     public void Reset()
     {
         CycleCount = 0;
         ElapsedTime = TimeSpan.Zero;
+        RuntimeStates.Clear();
     }
 }
