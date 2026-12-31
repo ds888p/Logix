@@ -58,7 +58,7 @@ Planned modules, to be introduced when their first implementation is ready:
 - Display HIGH/LOW states on blocks and highlight energized connections.
 - Detect invalid connections and combinational cycles before executing a simulation.
 
-The simulator now has a deterministic scan-cycle wrapper. The desktop UI still uses direct event-driven simulation and is not yet connected to a periodic scan scheduler. Timers and counters are present in the block catalog but are not yet simulated; persistent per-block runtime state is now available independently of project data. Timer and counter execution semantics are the next runtime milestone.
+The simulator now has a deterministic scan-cycle wrapper. The desktop UI still uses direct event-driven simulation and is not yet connected to a periodic scan scheduler. TON timers are supported by scan-cycle execution. Each TON block stores its preset duration in the project and its accumulated time/output in runtime-only state. Counters remain present in the block catalog but are not yet simulated. The desktop live-simulation UI has not yet been connected to the scan-cycle engine.
 
 ## Build
 
@@ -81,4 +81,4 @@ A Windows GitHub Actions workflow builds the solution on pushes and pull request
 
 ## Status
 
-Early development. The project file format and runtime semantics are not yet stable. The simulator currently supports combinational Boolean logic only.
+Early development. The project file format and runtime semantics are not yet stable. The simulator supports combinational Boolean logic and TON timers during scan-cycle execution.
