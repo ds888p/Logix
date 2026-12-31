@@ -42,6 +42,14 @@ public sealed class SimulationEngine
         if (errors.Count > 0)
             return Failed(errors);
 
+        // Reject unsupported stateful blocks before execution so a failed scan
+        // cannot partially mutate another block's runtime state.
+        if (project.Blocks.Any(block => block.Kind == BlockKind.Counter))
+            return Failed(["SIM001: Counter is stateful and is not implemented yet."]);
+
+        if (runtimeStates is null && project.Blocks.Any(block => block.Kind == BlockKind.TimerOnDelay))
+            return Failed(["SIM001: TimerOnDelay requires scan-cycle execution."]);
+
         var blocks = project.Blocks.ToDictionary(block => block.Id);
         var orderResult = BuildExecutionOrder(project);
         if (orderResult.Error is not null)
