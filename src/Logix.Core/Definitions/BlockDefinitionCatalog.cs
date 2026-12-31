@@ -110,7 +110,13 @@ public static class BlockDefinitionCatalog
             [BlockKind.IntegerLessThan] = IntegerComparison(BlockKind.IntegerLessThan, "I<"),
             [BlockKind.IntegerLessOrEqual] = IntegerComparison(BlockKind.IntegerLessOrEqual, "I<="),
             [BlockKind.IntegerEqual] = IntegerComparison(BlockKind.IntegerEqual, "I="),
-            [BlockKind.IntegerNotEqual] = IntegerComparison(BlockKind.IntegerNotEqual, "I<>")
+            [BlockKind.IntegerNotEqual] = IntegerComparison(BlockKind.IntegerNotEqual, "I<>"),
+            [BlockKind.BooleanTagRead] = TagRead(BlockKind.BooleanTagRead, "Read BOOL", BlockDataType.Boolean),
+            [BlockKind.BooleanTagWrite] = TagWrite(BlockKind.BooleanTagWrite, "Write BOOL", BlockDataType.Boolean),
+            [BlockKind.IntegerTagRead] = TagRead(BlockKind.IntegerTagRead, "Read INT", BlockDataType.Integer),
+            [BlockKind.IntegerTagWrite] = TagWrite(BlockKind.IntegerTagWrite, "Write INT", BlockDataType.Integer),
+            [BlockKind.RealTagRead] = TagRead(BlockKind.RealTagRead, "Read REAL", BlockDataType.Real),
+            [BlockKind.RealTagWrite] = TagWrite(BlockKind.RealTagWrite, "Write REAL", BlockDataType.Real)
         };
 
     public static IReadOnlyCollection<BlockDefinition> All => Definitions.Values.ToArray();
@@ -122,6 +128,13 @@ public static class BlockDefinitionCatalog
         Definitions.TryGetValue(kind, out var definition)
             ? definition
             : throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unknown block kind.");
+
+
+    private static BlockDefinition TagRead(BlockKind kind, string name, BlockDataType type) =>
+        new(kind, name, [Port("out", "OUT", BlockPortDirection.Output, type)]);
+
+    private static BlockDefinition TagWrite(BlockKind kind, string name, BlockDataType type) =>
+        new(kind, name, [Port("in", "IN", BlockPortDirection.Input, type)]);
 
     private static BlockDefinition IntegerArithmetic(BlockKind kind, string name) =>
         new(kind, name,
