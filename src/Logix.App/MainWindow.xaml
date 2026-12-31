@@ -213,6 +213,8 @@
                         BorderBrush="{StaticResource PanelBorder}"
                         BorderThickness="1">
                     <StackPanel Orientation="Horizontal">
+                        <Button Content="Auto" ToolTip="Arrange blocks by signal flow" Click="AutoLayout_Click"
+                                HorizontalContentAlignment="Center" />
                         <Button Content="−" ToolTip="Zoom out" Width="32" Click="ZoomOut_Click"
                                 HorizontalContentAlignment="Center" />
                         <Button Content="100%" ToolTip="Reset zoom and view" MinWidth="54"
