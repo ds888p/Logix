@@ -32,6 +32,10 @@ public sealed class ProjectValidator
             if (block.Kind == BlockKind.Counter && block.PresetCount <= 0)
                 issues.Add(new(ValidationSeverity.Error, "CTU001",
                     "CTU preset count must be greater than zero.", block.Id));
+
+            if (block.Kind == BlockKind.RealConstant && !double.IsFinite(block.NumericValue))
+                issues.Add(new(ValidationSeverity.Error, "NUM001",
+                    "Real constant must be a finite number.", block.Id));
         }
 
         var connectedInputs = new HashSet<(Guid BlockId, string PortId)>();
