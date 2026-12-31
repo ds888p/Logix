@@ -198,6 +198,27 @@
                             <Style TargetType="StackPanel">
                                 <Setter Property="Visibility" Value="Collapsed" />
                                 <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsIoBlockSelected}" Value="True">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </StackPanel.Style>
+                        <TextBlock Text="PLC tag name" Foreground="{StaticResource SecondaryText}" />
+                        <TextBox Text="{Binding TagNameText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                 MinWidth="80" Margin="0,5,0,0" />
+                        <TextBlock Text="Example: Start_Button, Motor_1, Temperature"
+                                   Foreground="{StaticResource SecondaryText}" FontSize="10"
+                                   TextWrapping="Wrap" Margin="0,4,0,0" />
+                        <TextBlock Text="{Binding TagNameValidationMessage}"
+                                   Foreground="#E6A15A" TextWrapping="Wrap" Margin="0,5,0,0" />
+                    </StackPanel>
+
+                    <StackPanel Margin="0,0,0,14">
+                        <StackPanel.Style>
+                            <Style TargetType="StackPanel">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
                                     <DataTrigger Binding="{Binding IsTimerSelected}" Value="True">
                                         <Setter Property="Visibility" Value="Visible" />
                                     </DataTrigger>
