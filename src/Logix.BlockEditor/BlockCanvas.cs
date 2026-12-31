@@ -274,8 +274,9 @@ public sealed class BlockCanvas : FrameworkElement
 
         var lookup = Blocks.ToDictionary(block => block.Id);
 
-        foreach (var connection in Connections)
+        for (var index = 0; index < Connections.Count; index++)
         {
+            var connection = Connections[index];
             if (!lookup.TryGetValue(connection.SourceBlockId, out var source) ||
                 !lookup.TryGetValue(connection.TargetBlockId, out var target))
                 continue;
@@ -287,7 +288,8 @@ public sealed class BlockCanvas : FrameworkElement
             var pen = ReferenceEquals(connection, _selectedConnection)
                 ? SelectedWirePen
                 : isHigh ? ActiveWirePen : WirePen;
-            DrawWire(dc, start, end, pen);
+            var laneOffset = (index - (Connections.Count - 1) / 2.0) * 14;
+            DrawWire(dc, start, end, pen, laneOffset);
         }
     }
 
@@ -370,15 +372,31 @@ public sealed class BlockCanvas : FrameworkElement
             DrawPort(dc, GetPortPosition(block, port, isOutput: true), PortBrush);
     }
 
-    private static void DrawWire(DrawingContext dc, Point start, Point end, Pen pen)
+    private static Point[] GetWireRoute(Point start, Point end, double laneOffset = 0)
     {
-        var handle = Math.Max(36, Math.Abs(end.X - start.X) * 0.45);
+        var direction = end.X >= start.X ? 1.0 : -1.0;
+        var horizontalDistance = Math.Abs(end.X - start.X);
+        var stub = Math.Min(36, Math.Max(12, horizontalDistance * 0.25));
+        var middleX = (start.X + end.X) / 2 + laneOffset;
+        return
+        [
+            start,
+            new Point(start.X + direction * stub, start.Y),
+            new Point(middleX, start.Y),
+            new Point(middleX, end.Y),
+            new Point(end.X - direction * stub, end.Y),
+            end
+        ];
+    }
+
+    private static void DrawWire(DrawingContext dc, Point start, Point end, Pen pen, double laneOffset = 0)
+    {
+        var points = GetWireRoute(start, end, laneOffset);
         var geometry = new StreamGeometry();
         using (var context = geometry.Open())
         {
-            context.BeginFigure(start, false, false);
-            context.BezierTo(new Point(start.X + handle, start.Y),
-                new Point(end.X - handle, end.Y), end, true, false);
+            context.BeginFigure(points[0], false, false);
+            context.PolyLineTo(points.Skip(1).ToArray(), true, false);
         }
         geometry.Freeze();
         dc.DrawGeometry(null, pen, geometry);
@@ -512,27 +530,17 @@ public sealed class BlockCanvas : FrameworkElement
 
             var start = GetPortPosition(source, connection.SourcePort, true);
             var end = GetPortPosition(target, connection.TargetPort, false);
-            var handle = Math.Max(36, Math.Abs(end.X - start.X) * 0.45);
-            var control1 = new Point(start.X + handle, start.Y);
-            var control2 = new Point(end.X - handle, end.Y);
-            var previous = start;
-
-            for (var step = 1; step <= 24; step++)
+            var index = Connections.IndexOf(connection);
+            var laneOffset = (index - (Connections.Count - 1) / 2.0) * 14;
+            var route = GetWireRoute(start, end, laneOffset);
+            for (var segment = 1; segment < route.Length; segment++)
             {
-                var t = step / 24.0;
-                var u = 1 - t;
-                var point = new Point(
-                    u * u * u * start.X + 3 * u * u * t * control1.X +
-                    3 * u * t * t * control2.X + t * t * t * end.X,
-                    u * u * u * start.Y + 3 * u * u * t * control1.Y +
-                    3 * u * t * t * control2.Y + t * t * t * end.Y);
-                var distance = DistanceToSegment(worldPoint, previous, point);
+                var distance = DistanceToSegment(worldPoint, route[segment - 1], route[segment]);
                 if (distance < nearestDistance)
                 {
                     nearestDistance = distance;
                     nearest = connection;
                 }
-                previous = point;
             }
         }
 
