@@ -28,6 +28,10 @@ public sealed class ProjectValidator
             if (block.Kind == BlockKind.TimerOnDelay && block.PresetMilliseconds <= 0)
                 issues.Add(new(ValidationSeverity.Error, "TMR001",
                     "TON preset must be greater than zero milliseconds.", block.Id));
+
+            if (block.Kind == BlockKind.Counter && block.PresetCount <= 0)
+                issues.Add(new(ValidationSeverity.Error, "CTU001",
+                    "CTU preset count must be greater than zero.", block.Id));
         }
 
         var connectedInputs = new HashSet<(Guid BlockId, string PortId)>();
