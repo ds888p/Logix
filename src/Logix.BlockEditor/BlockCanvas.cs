@@ -289,10 +289,10 @@ public sealed class BlockCanvas : FrameworkElement
             return;
 
         var lookup = Blocks.ToDictionary(block => block.Id);
+        var segments = new Dictionary<(long X1, long Y1, long X2, long Y2), (Point Start, Point End, Pen Pen, int Priority)>();
 
-        for (var index = 0; index < Connections.Count; index++)
+        foreach (var connection in Connections)
         {
-            var connection = Connections[index];
             if (!lookup.TryGetValue(connection.SourceBlockId, out var source) ||
                 !lookup.TryGetValue(connection.TargetBlockId, out var target))
                 continue;
@@ -301,12 +301,27 @@ public sealed class BlockCanvas : FrameworkElement
             var end = GetPortPosition(target, connection.TargetPort, isOutput: false);
             var isHigh = SimulationValues is not null &&
                          SimulationValues.TryGetValue((source.Id, connection.SourcePort), out var value) && value;
-            var pen = ReferenceEquals(connection, _selectedConnection)
-                ? SelectedWirePen
-                : isHigh ? ActiveWirePen : WirePen;
-            var route = GetConnectionRoute(connection, start, end, index);
-            DrawWireRoute(dc, route, pen);
+            var priority = ReferenceEquals(connection, _selectedConnection) ? 2 : isHigh ? 1 : 0;
+            var pen = priority == 2 ? SelectedWirePen : priority == 1 ? ActiveWirePen : WirePen;
+            var route = GetConnectionRoute(connection, start, end, Connections.IndexOf(connection));
+
+            for (var index = 1; index < route.Length; index++)
+            {
+                var first = route[index - 1];
+                var second = route[index];
+                var firstKey = ((long)Math.Round(first.X * 10), (long)Math.Round(first.Y * 10));
+                var secondKey = ((long)Math.Round(second.X * 10), (long)Math.Round(second.Y * 10));
+                var key = firstKey.CompareTo(secondKey) <= 0
+                    ? (firstKey.Item1, firstKey.Item2, secondKey.Item1, secondKey.Item2)
+                    : (secondKey.Item1, secondKey.Item2, firstKey.Item1, firstKey.Item2);
+
+                if (!segments.TryGetValue(key, out var existing) || priority > existing.Priority)
+                    segments[key] = (first, second, pen, priority);
+            }
         }
+
+        foreach (var segment in segments.Values)
+            dc.DrawLine(segment.Pen, segment.Start, segment.End);
     }
 
     private void DrawBlock(DrawingContext dc, BlockNode block)
