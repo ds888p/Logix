@@ -6,6 +6,7 @@ using System.Runtime.CompilerServices;
 using Logix.App.Commands;
 using Logix.Core.Models;
 using Logix.Core.Projects;
+using Logix.Core.Validation;
 using Logix.Simulator;
 using System.Windows.Threading;
 
@@ -104,8 +105,22 @@ public sealed class MainViewModel : INotifyPropertyChanged
             if (SelectedBlock is null || !IsPhysicalIoBlock(SelectedBlock.Kind))
                 return;
 
-            SelectedBlock.TagName = value.Trim();
-            TagNameValidationMessage = string.Empty;
+            var normalized = value.Trim();
+            if (!string.IsNullOrEmpty(normalized) &&
+                (!IsValidTagName(normalized) ||
+                 Blocks.Any(block => block.Id != SelectedBlock.Id &&
+                     IsPhysicalIoBlock(block.Kind) &&
+                     string.Equals(block.TagName, normalized, StringComparison.OrdinalIgnoreCase))))
+            {
+                TagNameValidationMessage = IsValidTagName(normalized)
+                    ? $"Tag '{normalized}' is already in use."
+                    : "Use a letter or underscore first, followed by letters, digits or underscores.";
+            }
+            else
+            {
+                SelectedBlock.TagName = normalized;
+                TagNameValidationMessage = string.Empty;
+            }
         }
     }
 
@@ -123,6 +138,13 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private static bool IsPhysicalIoBlock(BlockKind kind) => kind is
         BlockKind.Input or BlockKind.Output or BlockKind.RealInput or
         BlockKind.RealOutput or BlockKind.IntegerInput or BlockKind.IntegerOutput;
+
+    private static bool IsValidTagName(string name)
+    {
+        if (name.Length == 0 || !(char.IsLetter(name[0]) || name[0] == '_'))
+            return false;
+        return name.Skip(1).All(character => char.IsLetterOrDigit(character) || character == '_');
+    }
 
     public string TimerPresetText
     {
@@ -512,20 +534,27 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
         var offset = (Blocks.Count % 6) * 24;
         var blockNumber = Blocks.Count + 1;
+        var tagPrefix = kind switch
+        {
+            BlockKind.Input => "DI",
+            BlockKind.Output => "DO",
+            BlockKind.RealInput => "AI",
+            BlockKind.RealOutput => "AO",
+            BlockKind.IntegerInput => "II",
+            BlockKind.IntegerOutput => "IO",
+            _ => string.Empty
+        };
+        var tagIndex = 1;
+        while (!string.IsNullOrEmpty(tagPrefix) &&
+               Blocks.Any(existing => string.Equals(existing.TagName, $"{tagPrefix}_{tagIndex}",
+                   StringComparison.OrdinalIgnoreCase)))
+            tagIndex++;
+
         var block = new BlockNode
         {
             Kind = kind,
             Name = $"{kind} {blockNumber}",
-            TagName = kind switch
-            {
-                BlockKind.Input => $"DI_{blockNumber}",
-                BlockKind.Output => $"DO_{blockNumber}",
-                BlockKind.RealInput => $"AI_{blockNumber}",
-                BlockKind.RealOutput => $"AO_{blockNumber}",
-                BlockKind.IntegerInput => $"II_{blockNumber}",
-                BlockKind.IntegerOutput => $"IO_{blockNumber}",
-                _ => string.Empty
-            },
+            TagName = string.IsNullOrEmpty(tagPrefix) ? string.Empty : $"{tagPrefix}_{tagIndex}",
             X = 100 + offset,
             Y = 100 + offset
         };
@@ -579,6 +608,12 @@ public sealed class MainViewModel : INotifyPropertyChanged
             Blocks = Blocks.ToList(),
             Connections = Connections.ToList()
         };
+        var tagErrors = new ProjectValidator().Validate(project)
+            .Where(issue => issue.Code.StartsWith("TAG", StringComparison.Ordinal))
+            .ToArray();
+        if (tagErrors.Length > 0)
+            throw new InvalidOperationException(string.Join(Environment.NewLine, tagErrors.Select(issue => issue.Message)));
+
         await _projectFileService.SaveAsync(project, path, cancellationToken);
     }
 
