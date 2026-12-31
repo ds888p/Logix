@@ -12,6 +12,9 @@ public sealed class BlockNode
 
     public string Name { get; set; } = string.Empty;
 
+    /// <summary>Optional PLC symbol name for physical input/output blocks.</summary>
+    public string TagName { get; set; } = string.Empty;
+
     public double X { get; set; }
 
     public double Y { get; set; }
