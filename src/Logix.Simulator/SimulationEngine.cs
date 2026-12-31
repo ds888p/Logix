@@ -4,16 +4,31 @@ using Logix.Core.Validation;
 namespace Logix.Simulator;
 
 /// <summary>
-/// Executes the currently supported combinational Boolean blocks.
-/// Stateful blocks (timers/counters) will be added with a scan-cycle context.
+/// Executes combinational Boolean blocks and, when supplied with a runtime
+/// context, stateful blocks during a deterministic scan.
 /// </summary>
 public sealed class SimulationEngine
 {
     private readonly ProjectValidator _validator = new();
 
+    /// <summary>Executes only stateless logic. Stateful blocks require a scan context.</summary>
     public SimulationResult Execute(
         BlockProject project,
-        IReadOnlyDictionary<Guid, bool>? digitalInputs = null)
+        IReadOnlyDictionary<Guid, bool>? digitalInputs = null) =>
+        ExecuteCore(project, digitalInputs, null, TimeSpan.Zero);
+
+    internal SimulationResult ExecuteScan(
+        BlockProject project,
+        IReadOnlyDictionary<Guid, bool> digitalInputs,
+        BlockRuntimeStateStore runtimeStates,
+        TimeSpan elapsedSincePreviousScan) =>
+        ExecuteCore(project, digitalInputs, runtimeStates, elapsedSincePreviousScan);
+
+    private SimulationResult ExecuteCore(
+        BlockProject project,
+        IReadOnlyDictionary<Guid, bool>? digitalInputs,
+        BlockRuntimeStateStore? runtimeStates,
+        TimeSpan elapsedSincePreviousScan)
     {
         ArgumentNullException.ThrowIfNull(project);
         digitalInputs ??= new Dictionary<Guid, bool>();
@@ -25,25 +40,12 @@ public sealed class SimulationEngine
             .ToList();
 
         if (errors.Count > 0)
-            return new SimulationResult(
-                new Dictionary<(Guid, string), bool>(),
-                new Dictionary<Guid, bool>(),
-                errors);
+            return Failed(errors);
 
         var blocks = project.Blocks.ToDictionary(block => block.Id);
-        var incoming = project.Connections
-            .GroupBy(connection => connection.TargetBlockId)
-            .ToDictionary(group => group.Key, group => group.ToArray());
-
-        var orderResult = BuildExecutionOrder(project, incoming);
+        var orderResult = BuildExecutionOrder(project);
         if (orderResult.Error is not null)
-        {
-            errors.Add(orderResult.Error);
-            return new SimulationResult(
-                new Dictionary<(Guid, string), bool>(),
-                new Dictionary<Guid, bool>(),
-                errors);
-        }
+            return Failed([orderResult.Error]);
 
         var values = new Dictionary<(Guid BlockId, string PortId), bool>();
         var outputValues = new Dictionary<Guid, bool>();
@@ -82,8 +84,31 @@ public sealed class SimulationEngine
                     output = !ReadInput("in");
                     break;
                 case BlockKind.TimerOnDelay:
+                    if (runtimeStates is null)
+                    {
+                        errors.Add("SIM001: TimerOnDelay requires scan-cycle execution.");
+                        continue;
+                    }
+
+                    var timerState = runtimeStates.GetOrCreate(
+                        block.Id, static () => new OnDelayTimerRuntimeState());
+
+                    if (!ReadInput("in"))
+                    {
+                        timerState.AccumulatedTime = TimeSpan.Zero;
+                        timerState.Output = false;
+                    }
+                    else
+                    {
+                        timerState.AccumulatedTime += elapsedSincePreviousScan;
+                        timerState.Output =
+                            timerState.AccumulatedTime >= TimeSpan.FromMilliseconds(block.PresetMilliseconds);
+                    }
+
+                    output = timerState.Output;
+                    break;
                 case BlockKind.Counter:
-                    errors.Add($"SIM001: {block.Kind} is stateful and is not implemented yet.");
+                    errors.Add("SIM001: Counter is stateful and is not implemented yet.");
                     continue;
                 default:
                     errors.Add($"SIM002: Unsupported block kind '{block.Kind}'.");
@@ -96,18 +121,20 @@ public sealed class SimulationEngine
         return new SimulationResult(values, outputValues, errors);
     }
 
+    private static SimulationResult Failed(IEnumerable<string> errors) =>
+        new(
+            new Dictionary<(Guid, string), bool>(),
+            new Dictionary<Guid, bool>(),
+            errors);
+
     private static (IReadOnlyList<Guid>? Order, string? Error) BuildExecutionOrder(
-        BlockProject project,
-        IReadOnlyDictionary<Guid, BlockConnection[]> incoming)
+        BlockProject project)
     {
-        var blocks = project.Blocks.ToDictionary(block => block.Id);
         var indegree = project.Blocks.ToDictionary(block => block.Id, _ => 0);
         var outgoing = project.Blocks.ToDictionary(block => block.Id, _ => new List<Guid>());
 
         foreach (var connection in project.Connections)
         {
-            // Input blocks are sources; Output blocks are sinks. All other
-            // blocks participate in the combinational dependency graph.
             indegree[connection.TargetBlockId]++;
             outgoing[connection.SourceBlockId].Add(connection.TargetBlockId);
         }
@@ -127,7 +154,7 @@ public sealed class SimulationEngine
         }
 
         if (order.Count != project.Blocks.Count)
-            return (null, "SIM003: A combinational cycle was detected. Add a stateful block to break the cycle.");
+            return (null, "SIM003: A combinational cycle was detected.");
 
         return (order, null);
     }
