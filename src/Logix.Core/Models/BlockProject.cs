@@ -11,4 +11,7 @@ public sealed class BlockProject
     public List<BlockNode> Blocks { get; set; } = [];
 
     public List<BlockConnection> Connections { get; set; } = [];
+
+    /// <summary>Project-wide typed variables, persisted with the project.</summary>
+    public List<ProjectTag> Tags { get; set; } = [];
 }
