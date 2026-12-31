@@ -78,7 +78,13 @@ public static class BlockDefinitionCatalog
                 Port("in1", "IN 1", BlockPortDirection.Input, BlockDataType.Real),
                 Port("in2", "IN 2", BlockPortDirection.Input, BlockDataType.Real),
                 Port("out", "OUT", BlockPortDirection.Output, BlockDataType.Real)
-            ])
+            ]),
+            [BlockKind.GreaterThan] = Comparison(BlockKind.GreaterThan, ">"),
+            [BlockKind.GreaterOrEqual] = Comparison(BlockKind.GreaterOrEqual, ">="),
+            [BlockKind.LessThan] = Comparison(BlockKind.LessThan, "<"),
+            [BlockKind.LessOrEqual] = Comparison(BlockKind.LessOrEqual, "<="),
+            [BlockKind.Equal] = Comparison(BlockKind.Equal, "="),
+            [BlockKind.NotEqual] = Comparison(BlockKind.NotEqual, "<>")
         };
 
     public static IReadOnlyCollection<BlockDefinition> All => Definitions.Values.ToArray();
@@ -90,6 +96,14 @@ public static class BlockDefinitionCatalog
         Definitions.TryGetValue(kind, out var definition)
             ? definition
             : throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unknown block kind.");
+
+    private static BlockDefinition Comparison(BlockKind kind, string name) =>
+        new(kind, name,
+        [
+            Port("in1", "IN 1", BlockPortDirection.Input, BlockDataType.Real),
+            Port("in2", "IN 2", BlockPortDirection.Input, BlockDataType.Real),
+            Port("out", "OUT", BlockPortDirection.Output, BlockDataType.Boolean)
+        ]);
 
     private static BlockPortDefinition Port(
         string id,
