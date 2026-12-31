@@ -118,16 +118,19 @@ public sealed class ScanCycleEngineTests
         var inputs = new Dictionary<Guid, bool> { [input.Id] = true };
 
         var first = engine.ExecuteScan(project, inputs, TimeSpan.FromMilliseconds(400));
-        var second = engine.ExecuteScan(project, inputs, TimeSpan.FromMilliseconds(599));
-        var third = engine.ExecuteScan(project, inputs, TimeSpan.FromMilliseconds(1));
+        var second = engine.ExecuteScan(project, inputs, TimeSpan.FromMilliseconds(400));
+        var third = engine.ExecuteScan(project, inputs, TimeSpan.FromMilliseconds(199));
+        var fourth = engine.ExecuteScan(project, inputs, TimeSpan.FromMilliseconds(1));
 
         Assert.True(first.Succeeded);
         Assert.False(first.Simulation.OutputValues[output.Id]);
         Assert.True(second.Succeeded);
         Assert.False(second.Simulation.OutputValues[output.Id]);
         Assert.True(third.Succeeded);
-        Assert.True(third.Simulation.OutputValues[output.Id]);
-        Assert.True(third.Simulation.Values[(timer.Id, "out")]);
+        Assert.False(third.Simulation.OutputValues[output.Id]);
+        Assert.True(fourth.Succeeded);
+        Assert.True(fourth.Simulation.OutputValues[output.Id]);
+        Assert.True(fourth.Simulation.Values[(timer.Id, "out")]);
         Assert.Equal(TimeSpan.FromSeconds(1),
             engine.RuntimeStates.GetOrCreate(timer.Id, () => new OnDelayTimerRuntimeState()).AccumulatedTime);
     }
