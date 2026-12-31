@@ -199,10 +199,27 @@
                         CornerRadius="4"
                         Background="#CC202631"
                         IsHitTestVisible="False">
-                    <TextBlock Text="DESIGN WORKSPACE  •  Connect: output → input  •  Esc: cancel"
+                    <TextBlock Text="DESIGN WORKSPACE  •  Connect: output → input  •  Right-click wire: delete  •  Esc: cancel"
                                FontSize="10"
                                FontWeight="SemiBold"
                                Foreground="{StaticResource SecondaryText}" />
+                </Border>
+                <Border HorizontalAlignment="Right"
+                        VerticalAlignment="Top"
+                        Margin="0,12,12,0"
+                        Padding="4"
+                        CornerRadius="5"
+                        Background="#E6202B37"
+                        BorderBrush="{StaticResource PanelBorder}"
+                        BorderThickness="1">
+                    <StackPanel Orientation="Horizontal">
+                        <Button Content="−" ToolTip="Zoom out" Width="32" Click="ZoomOut_Click"
+                                HorizontalContentAlignment="Center" />
+                        <Button Content="100%" ToolTip="Reset zoom and view" MinWidth="54"
+                                Click="ResetView_Click" HorizontalContentAlignment="Center" />
+                        <Button Content="＋" ToolTip="Zoom in" Width="32" Click="ZoomIn_Click"
+                                HorizontalContentAlignment="Center" />
+                    </StackPanel>
                 </Border>
             </Grid>
 
