@@ -81,6 +81,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
             OnPropertyChanged(nameof(SelectedTagDescription));
             TagValueText = value is null ? string.Empty : GetTagValueText(value);
             TagValidationMessage = string.Empty;
+            OnPropertyChanged(nameof(AvailableProjectTags));
+            RefreshSelectedProjectTag();
             DeleteSelectedTagCommand.NotifyCanExecuteChanged();
         }
     }
@@ -95,6 +97,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
             OnPropertyChanged();
             TagValueText = GetTagValueText(SelectedTag);
             TagValidationMessage = string.Empty;
+            OnPropertyChanged(nameof(AvailableProjectTags));
+            RefreshSelectedProjectTag();
         }
     }
 
@@ -106,6 +110,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
             if (SelectedTag is null || SelectedTag.Name == value) return;
             SelectedTag.Name = value;
             OnPropertyChanged();
+            OnPropertyChanged(nameof(AvailableProjectTags));
+            RefreshSelectedProjectTag();
             TagValidationMessage = ValidateSelectedTag();
         }
     }
@@ -209,7 +215,9 @@ public sealed class MainViewModel : INotifyPropertyChanged
             OnPropertyChanged(nameof(IsCounterSelected));
             OnPropertyChanged(nameof(IsRealConstantSelected));
             OnPropertyChanged(nameof(IsIntegerConstantSelected));
-            OnPropertyChanged(nameof(IsIoBlockSelected));\n            OnPropertyChanged(nameof(IsTagAccessBlockSelected));\n            OnPropertyChanged(nameof(AvailableProjectTags));
+            OnPropertyChanged(nameof(IsIoBlockSelected));
+            OnPropertyChanged(nameof(IsTagAccessBlockSelected));
+            OnPropertyChanged(nameof(AvailableProjectTags));
             TimerPresetValidationMessage = string.Empty;
             CounterPresetValidationMessage = string.Empty;
             TimerPresetText = value?.Kind == BlockKind.TimerOnDelay
@@ -230,6 +238,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
             TagNameText = value is not null && IsPhysicalIoBlock(value.Kind)
                 ? value.TagName
                 : string.Empty;
+            RefreshSelectedProjectTag();
             DeleteSelectedCommand.NotifyCanExecuteChanged();
         }
     }
@@ -583,6 +592,11 @@ public sealed class MainViewModel : INotifyPropertyChanged
         _simulationTimer.Tick += (_, _) => RunSimulation(ElapsedSinceLastScan());
         Blocks.CollectionChanged += OnBlocksChanged;
         Connections.CollectionChanged += OnConnectionsChanged;
+        Tags.CollectionChanged += (_, _) =>
+        {
+            OnPropertyChanged(nameof(AvailableProjectTags));
+            RefreshSelectedProjectTag();
+        };
     }
 
     private void OnBlocksChanged(object? sender, NotifyCollectionChangedEventArgs e)
