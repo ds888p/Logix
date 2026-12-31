@@ -111,6 +111,12 @@ public partial class MainWindow : Window
         }
     }
 
+    private void ZoomIn_Click(object sender, RoutedEventArgs e) => EditorSurface.ZoomIn();
+
+    private void ZoomOut_Click(object sender, RoutedEventArgs e) => EditorSurface.ZoomOut();
+
+    private void ResetView_Click(object sender, RoutedEventArgs e) => EditorSurface.ResetView();
+
     private void About_Click(object sender, RoutedEventArgs e)
     {
         MessageBox.Show(this,
