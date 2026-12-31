@@ -406,6 +406,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
         DigitalInputs.Clear();
         SimulationValues = new Dictionary<(Guid, string), bool>();
         CounterValues = new Dictionary<Guid, long>();
+        NumericValues = new Dictionary<(Guid, string), double>();
+        NumericOutputValues = new Dictionary<Guid, double>();
         SimulationStatus = "Simulation stopped";
         SelectedBlock = null;
         ProjectName = "Untitled";
