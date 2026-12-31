@@ -33,6 +33,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private string _tagNameValidationMessage = string.Empty;
     private ProjectTag? _selectedTag;
     private ProjectTag? _selectedProjectTag;
+    private int _blockVisualRevision;
     private string _tagValueText = string.Empty;
     private string _tagValidationMessage = string.Empty;
     private IReadOnlyDictionary<Guid, double> _numericOutputValues = new Dictionary<Guid, double>();
@@ -55,6 +56,12 @@ public sealed class MainViewModel : INotifyPropertyChanged
         ? Array.Empty<ProjectTag>()
         : Tags.Where(tag => tag.DataType == GetRequiredTagType(SelectedBlock.Kind)).ToArray();
 
+    public int BlockVisualRevision
+    {
+        get => _blockVisualRevision;
+        private set { if (_blockVisualRevision == value) return; _blockVisualRevision = value; OnPropertyChanged(); }
+    }
+
     public ProjectTag? SelectedProjectTag
     {
         get => _selectedProjectTag;
@@ -64,6 +71,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
             _selectedProjectTag = value;
             if (SelectedBlock is not null && IsTagAccessBlock(SelectedBlock.Kind))
                 SelectedBlock.ReferencedTagName = value?.Name ?? string.Empty;
+            BlockVisualRevision++;
             OnPropertyChanged();
         }
     }
@@ -278,6 +286,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         if (!ReferenceEquals(_selectedProjectTag, match))
         {
             _selectedProjectTag = match;
+            BlockVisualRevision++;
             OnPropertyChanged(nameof(SelectedProjectTag));
         }
         OnPropertyChanged(nameof(AvailableProjectTags));
