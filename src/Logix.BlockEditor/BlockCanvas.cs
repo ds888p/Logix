@@ -284,7 +284,8 @@ public sealed class BlockCanvas : FrameworkElement
         dc.DrawRectangle(BlockHeaderBrush, null,
             new Rect(block.X, block.Y + 19, BlockWidth, 10));
 
-        DrawText(dc, block.Name, 12, TextBrush, new Point(block.X + 12, block.Y + 7));
+        DrawText(dc, string.IsNullOrWhiteSpace(block.TagName) ? block.Name : block.TagName,
+            12, TextBrush, new Point(block.X + 12, block.Y + 7));
         DrawText(dc, block.Kind.ToString(), 11, MutedTextBrush, new Point(block.X + 12, block.Y + 47));
 
         if (block.Kind == BlockKind.RealOutput && NumericOutputValues is not null &&
