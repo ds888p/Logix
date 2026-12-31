@@ -33,6 +33,7 @@ public sealed class BlockCanvas : FrameworkElement
     private static readonly Pen GridPen = MakePen(GridBrush, 1);
     private static readonly Pen WirePen = MakePen(Freeze(new SolidColorBrush(Color.FromRgb(113, 190, 255))), 2);
     private static readonly Pen ActiveWirePen = MakePen(Freeze(new SolidColorBrush(Color.FromRgb(66, 220, 145))), 3);
+    private static readonly Pen SelectedWirePen = MakePen(SelectedBrush, 4);
     private static readonly Brush ActiveSignalBrush = Freeze(new SolidColorBrush(Color.FromRgb(66, 220, 145)));
     private static readonly Pen PortPen = MakePen(Freeze(new SolidColorBrush(Color.FromRgb(24, 29, 37))), 1);
     private static readonly Pen PreviewWirePen = MakePen(PendingPortBrush, 2, DashStyles.Dash);
@@ -46,6 +47,7 @@ public sealed class BlockCanvas : FrameworkElement
     private Point _lastPointer;
     private Point _pointerPosition;
     private PortHit? _pendingSource;
+    private BlockConnection? _selectedConnection;
 
     public static readonly DependencyProperty BlocksProperty =
         DependencyProperty.Register(
@@ -282,7 +284,10 @@ public sealed class BlockCanvas : FrameworkElement
             var end = GetPortPosition(target, connection.TargetPort, isOutput: false);
             var isHigh = SimulationValues is not null &&
                          SimulationValues.TryGetValue((source.Id, connection.SourcePort), out var value) && value;
-            DrawWire(dc, start, end, isHigh ? ActiveWirePen : WirePen);
+            var pen = ReferenceEquals(connection, _selectedConnection)
+                ? SelectedWirePen
+                : isHigh ? ActiveWirePen : WirePen;
+            DrawWire(dc, start, end, pen);
         }
     }
 
@@ -440,13 +445,15 @@ public sealed class BlockCanvas : FrameworkElement
                      c.TargetBlockId == hit.Block.Id && c.TargetPort == hit.Port).ToArray())
             Connections.Remove(old);
 
-        Connections.Add(new BlockConnection
+        var connection = new BlockConnection
         {
             SourceBlockId = source.Block.Id,
             SourcePort = source.Port,
             TargetBlockId = hit.Block.Id,
             TargetPort = hit.Port
-        });
+        };
+        Connections.Add(connection);
+        _selectedConnection = connection;
 
         SelectedBlock = hit.Block;
         _pendingSource = null;
@@ -568,6 +575,8 @@ public sealed class BlockCanvas : FrameworkElement
         if (connection is not null && Connections is not null)
         {
             Connections.Remove(connection);
+            if (ReferenceEquals(_selectedConnection, connection))
+                _selectedConnection = null;
             e.Handled = true;
             InvalidateVisual();
         }
@@ -592,9 +601,19 @@ public sealed class BlockCanvas : FrameworkElement
         }
 
         var block = HitTestBlock(world);
+        var wire = block is null ? HitTestConnection(world) : null;
+        _selectedConnection = wire;
         SetCurrentValue(SelectedBlockProperty, block);
         if (block is null)
             _pendingSource = null;
+
+        if (wire is not null)
+        {
+            e.Handled = true;
+            InvalidateVisual();
+            base.OnMouseLeftButtonDown(e);
+            return;
+        }
 
         if (block is not null)
         {
@@ -637,7 +656,14 @@ public sealed class BlockCanvas : FrameworkElement
 
     protected override void OnKeyDown(KeyEventArgs e)
     {
-        if (e.Key == Key.Escape && _pendingSource is not null)
+        if (e.Key is Key.Delete or Key.Back && _selectedConnection is not null && Connections is not null)
+        {
+            Connections.Remove(_selectedConnection);
+            _selectedConnection = null;
+            InvalidateVisual();
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Escape && _pendingSource is not null)
         {
             _pendingSource = null;
             InvalidateVisual();
