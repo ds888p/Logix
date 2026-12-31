@@ -162,7 +162,7 @@
                             <DataGridTemplateColumn Header="Initial" Width="75">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
-                                        <TextBlock Text="{Binding InitialBooleanValue}">
+                                        <TextBlock>
                                             <TextBlock.Style>
                                                 <Style TargetType="TextBlock">
                                                     <Setter Property="Text" Value="{Binding InitialBooleanValue}" />
