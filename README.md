@@ -52,14 +52,14 @@ Planned modules, to be introduced when their first implementation is ready:
 - Connect output ports to input ports.
 - Share a central block/port definition catalog between the editor and domain layer.
 - Validate block references, port directions, data types, duplicate connections and single-driver inputs.
-- Simulate combinational Boolean Input, AND, OR, NOT and Output blocks without hardware.
+- Simulate Boolean logic and typed Real constants, ADD, SUB, MUL, DIV and Real Output blocks without hardware.
 - Execute TON timers and CTU counters during periodic scan-cycle simulation.
 - Start and stop live simulation from the desktop workspace.
 - Toggle digital input blocks while simulation is running and immediately recompute the circuit.
 - Display HIGH/LOW states on blocks and highlight energized connections.
 - Detect invalid connections and combinational cycles before executing a simulation.
 
-The simulator runs deterministic PLC-style scan cycles, and the desktop UI executes a scan every 50 ms while simulation is active. TON timers accumulate elapsed scan time and reset when their input goes low. CTU counters increment on each rising edge of CU, reset while R is high, and activate Q when the configured preset count is reached. TON and CTU presets are stored in the project; accumulated timer time and counter state remain runtime-only. The live editor displays signal states and current counter values.
+The simulator runs deterministic PLC-style scan cycles, and the desktop UI executes a scan every 50 ms while simulation is active. TON timers accumulate elapsed scan time and reset when their input goes low. CTU counters increment on each rising edge of CU, reset while R is high, and activate Q when the configured preset count is reached. TON and CTU presets are stored in the project; accumulated timer time and counter state remain runtime-only. Real-number blocks use IEEE 754 double precision: Real Constant provides a configured value, ADD/SUB/MUL/DIV perform arithmetic, and Real Output exposes the resulting value. Numeric ports are type-checked by the shared block catalog; division by zero and non-finite results are reported as simulation errors. The live editor displays signal states, counter values and numeric results.
 
 ## Build
 
