@@ -47,6 +47,14 @@ public static class BlockDefinitionCatalog
                 Port("r", "R", BlockPortDirection.Input, BlockDataType.Boolean),
                 Port("out", "Q", BlockPortDirection.Output, BlockDataType.Boolean)
             ]),
+            [BlockKind.RealInput] = new(BlockKind.RealInput, "Real Input",
+            [
+                Port("out", "OUT", BlockPortDirection.Output, BlockDataType.Real)
+            ]),
+            [BlockKind.IntegerInput] = new(BlockKind.IntegerInput, "Integer Input",
+            [
+                Port("out", "OUT", BlockPortDirection.Output, BlockDataType.Integer)
+            ]),
             [BlockKind.RealConstant] = new(BlockKind.RealConstant, "Real Constant",
             [
                 Port("out", "OUT", BlockPortDirection.Output, BlockDataType.Real)
