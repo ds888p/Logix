@@ -293,8 +293,8 @@ public sealed class BlockCanvas : FrameworkElement
             DrawText(dc, realOutput.ToString("G6", CultureInfo.InvariantCulture), 10,
                 ActiveSignalBrush, new Point(block.X + 12, block.Y + 69));
         }
-        else if (block.Kind is BlockKind.RealConstant or BlockKind.Add or BlockKind.Subtract or
-                 BlockKind.Multiply or BlockKind.Divide &&
+        else if ((block.Kind is BlockKind.RealInput or BlockKind.RealConstant or BlockKind.Add or BlockKind.Subtract or
+                  BlockKind.Multiply or BlockKind.Divide) &&
                  NumericValues is not null &&
                  NumericValues.TryGetValue((block.Id, "out"), out var numericValue))
         {
@@ -307,7 +307,7 @@ public sealed class BlockCanvas : FrameworkElement
             DrawText(dc, integerOutput.ToString(CultureInfo.InvariantCulture), 10,
                 ActiveSignalBrush, new Point(block.X + 12, block.Y + 69));
         }
-        else if ((block.Kind is BlockKind.IntegerConstant or BlockKind.IntegerAdd or
+        else if ((block.Kind is BlockKind.IntegerInput or BlockKind.IntegerConstant or BlockKind.IntegerAdd or
                   BlockKind.IntegerSubtract or BlockKind.IntegerMultiply or BlockKind.IntegerDivide) &&
                  IntegerValues is not null &&
                  IntegerValues.TryGetValue((block.Id, "out"), out var integerValue))
