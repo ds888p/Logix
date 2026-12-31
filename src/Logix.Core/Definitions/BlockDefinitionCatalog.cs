@@ -84,7 +84,25 @@ public static class BlockDefinitionCatalog
             [BlockKind.LessThan] = Comparison(BlockKind.LessThan, "<"),
             [BlockKind.LessOrEqual] = Comparison(BlockKind.LessOrEqual, "<="),
             [BlockKind.Equal] = Comparison(BlockKind.Equal, "="),
-            [BlockKind.NotEqual] = Comparison(BlockKind.NotEqual, "<>")
+            [BlockKind.NotEqual] = Comparison(BlockKind.NotEqual, "<>"),
+            [BlockKind.IntegerConstant] = new(BlockKind.IntegerConstant, "Integer Constant",
+            [
+                Port("out", "OUT", BlockPortDirection.Output, BlockDataType.Integer)
+            ]),
+            [BlockKind.IntegerOutput] = new(BlockKind.IntegerOutput, "Integer Output",
+            [
+                Port("in", "IN", BlockPortDirection.Input, BlockDataType.Integer)
+            ]),
+            [BlockKind.IntegerAdd] = IntegerArithmetic(BlockKind.IntegerAdd, "IADD"),
+            [BlockKind.IntegerSubtract] = IntegerArithmetic(BlockKind.IntegerSubtract, "ISUB"),
+            [BlockKind.IntegerMultiply] = IntegerArithmetic(BlockKind.IntegerMultiply, "IMUL"),
+            [BlockKind.IntegerDivide] = IntegerArithmetic(BlockKind.IntegerDivide, "IDIV"),
+            [BlockKind.IntegerGreaterThan] = IntegerComparison(BlockKind.IntegerGreaterThan, "I>"),
+            [BlockKind.IntegerGreaterOrEqual] = IntegerComparison(BlockKind.IntegerGreaterOrEqual, "I>="),
+            [BlockKind.IntegerLessThan] = IntegerComparison(BlockKind.IntegerLessThan, "I<"),
+            [BlockKind.IntegerLessOrEqual] = IntegerComparison(BlockKind.IntegerLessOrEqual, "I<="),
+            [BlockKind.IntegerEqual] = IntegerComparison(BlockKind.IntegerEqual, "I="),
+            [BlockKind.IntegerNotEqual] = IntegerComparison(BlockKind.IntegerNotEqual, "I<>")
         };
 
     public static IReadOnlyCollection<BlockDefinition> All => Definitions.Values.ToArray();
@@ -96,6 +114,22 @@ public static class BlockDefinitionCatalog
         Definitions.TryGetValue(kind, out var definition)
             ? definition
             : throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unknown block kind.");
+
+    private static BlockDefinition IntegerArithmetic(BlockKind kind, string name) =>
+        new(kind, name,
+        [
+            Port("in1", "IN 1", BlockPortDirection.Input, BlockDataType.Integer),
+            Port("in2", "IN 2", BlockPortDirection.Input, BlockDataType.Integer),
+            Port("out", "OUT", BlockPortDirection.Output, BlockDataType.Integer)
+        ]);
+
+    private static BlockDefinition IntegerComparison(BlockKind kind, string name) =>
+        new(kind, name,
+        [
+            Port("in1", "IN 1", BlockPortDirection.Input, BlockDataType.Integer),
+            Port("in2", "IN 2", BlockPortDirection.Input, BlockDataType.Integer),
+            Port("out", "OUT", BlockPortDirection.Output, BlockDataType.Boolean)
+        ]);
 
     private static BlockDefinition Comparison(BlockKind kind, string name) =>
         new(kind, name,
