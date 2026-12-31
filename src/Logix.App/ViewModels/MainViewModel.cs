@@ -22,6 +22,9 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private string _simulationStatus = "Simulation stopped";
     private string _timerPresetText = string.Empty;
     private string _timerPresetValidationMessage = string.Empty;
+    private string _counterPresetText = string.Empty;
+    private string _counterPresetValidationMessage = string.Empty;
+    private IReadOnlyDictionary<Guid, long> _counterValues = new Dictionary<Guid, long>();
     private bool _isSimulationRunning;
     private IReadOnlyDictionary<(Guid BlockId, string PortId), bool> _simulationValues =
         new Dictionary<(Guid, string), bool>();
@@ -39,15 +42,22 @@ public sealed class MainViewModel : INotifyPropertyChanged
             _selectedBlock = value;
             OnPropertyChanged();
             OnPropertyChanged(nameof(IsTimerSelected));
+            OnPropertyChanged(nameof(IsCounterSelected));
             TimerPresetValidationMessage = string.Empty;
+            CounterPresetValidationMessage = string.Empty;
             TimerPresetText = value?.Kind == BlockKind.TimerOnDelay
                 ? value.PresetMilliseconds.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                : string.Empty;
+            CounterPresetText = value?.Kind == BlockKind.Counter
+                ? value.PresetCount.ToString(System.Globalization.CultureInfo.InvariantCulture)
                 : string.Empty;
             DeleteSelectedCommand.NotifyCanExecuteChanged();
         }
     }
 
     public bool IsTimerSelected => SelectedBlock?.Kind == BlockKind.TimerOnDelay;
+
+    public bool IsCounterSelected => SelectedBlock?.Kind == BlockKind.Counter;
 
     public string TimerPresetText
     {
@@ -72,6 +82,43 @@ public sealed class MainViewModel : INotifyPropertyChanged
             {
                 TimerPresetValidationMessage = "Enter a whole number greater than zero.";
             }
+        }
+    }
+
+    public string CounterPresetText
+    {
+        get => _counterPresetText;
+        set
+        {
+            if (_counterPresetText == value) return;
+            _counterPresetText = value;
+            OnPropertyChanged();
+
+            if (SelectedBlock?.Kind != BlockKind.Counter)
+                return;
+
+            if (int.TryParse(value, System.Globalization.NumberStyles.None,
+                    System.Globalization.CultureInfo.InvariantCulture, out var count) &&
+                count > 0)
+            {
+                SelectedBlock.PresetCount = count;
+                CounterPresetValidationMessage = string.Empty;
+            }
+            else
+            {
+                CounterPresetValidationMessage = "Enter a whole number greater than zero.";
+            }
+        }
+    }
+
+    public string CounterPresetValidationMessage
+    {
+        get => _counterPresetValidationMessage;
+        private set
+        {
+            if (_counterPresetValidationMessage == value) return;
+            _counterPresetValidationMessage = value;
+            OnPropertyChanged();
         }
     }
 
@@ -118,6 +165,16 @@ public sealed class MainViewModel : INotifyPropertyChanged
         {
             if (_simulationStatus == value) return;
             _simulationStatus = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public IReadOnlyDictionary<Guid, long> CounterValues
+    {
+        get => _counterValues;
+        private set
+        {
+            _counterValues = value;
             OnPropertyChanged();
         }
     }
@@ -202,6 +259,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         IsSimulationRunning = false;
         _scanCycleEngine.Reset();
         SimulationValues = new Dictionary<(Guid, string), bool>();
+        CounterValues = new Dictionary<Guid, long>();
         SimulationStatus = "Simulation stopped";
     }
 
@@ -225,6 +283,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         var result = _scanCycleEngine.ExecuteScan(project, inputs, elapsedSincePreviousScan);
 
         SimulationValues = result.Simulation.Values;
+        CounterValues = result.Simulation.CounterValues;
         if (result.Succeeded)
         {
             SimulationStatus =
@@ -281,8 +340,9 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
     public async Task SaveProjectAsync(string path, CancellationToken cancellationToken = default)
     {
-        if (!string.IsNullOrEmpty(TimerPresetValidationMessage))
-            throw new InvalidOperationException("The selected TON preset is invalid. Enter a positive whole number before saving.");
+        if (!string.IsNullOrEmpty(TimerPresetValidationMessage) ||
+            !string.IsNullOrEmpty(CounterPresetValidationMessage))
+            throw new InvalidOperationException("The selected timer or counter preset is invalid. Enter a positive whole number before saving.");
 
         var project = new BlockProject
         {
