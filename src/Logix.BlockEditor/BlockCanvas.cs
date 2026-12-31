@@ -915,11 +915,11 @@ public sealed class BlockCanvas : FrameworkElement
         var block = HitTestBlock(world);
         var wireHit = block is null ? HitTestWireSegment(world) : null;
         var wire = wireHit?.Connection;
-        if (e.ClickCount == 2 && wireHit is { } hit && Junctions is not null)
+        if (e.ClickCount == 2 && wireHit is { } wireSegmentHit && Junctions is not null)
         {
-            var route = MaterializeRoute(hit.Connection, hit.Route);
-            var first = route[hit.SegmentIndex];
-            var second = route[hit.SegmentIndex + 1];
+            var route = MaterializeRoute(wireSegmentHit.Connection, wireSegmentHit.Route);
+            var first = route[wireSegmentHit.SegmentIndex];
+            var second = route[wireSegmentHit.SegmentIndex + 1];
             var projected = ProjectOntoSegment(world, first, second);
             var node = new WireJunction
             {
@@ -928,8 +928,8 @@ public sealed class BlockCanvas : FrameworkElement
                 IsConnectionPoint = true
             };
             Junctions.Add(node);
-            hit.Connection.JunctionIds.Insert(hit.SegmentIndex, node.Id);
-            _selectedConnection = hit.Connection;
+            wireSegmentHit.Connection.JunctionIds.Insert(wireSegmentHit.SegmentIndex, node.Id);
+            _selectedConnection = wireSegmentHit.Connection;
             InvalidateVisual();
             e.Handled = true;
             base.OnMouseLeftButtonDown(e);
