@@ -20,5 +20,17 @@ public enum BlockKind
     LessThan,
     LessOrEqual,
     Equal,
-    NotEqual
+    NotEqual,
+    IntegerConstant,
+    IntegerOutput,
+    IntegerAdd,
+    IntegerSubtract,
+    IntegerMultiply,
+    IntegerDivide,
+    IntegerGreaterThan,
+    IntegerGreaterOrEqual,
+    IntegerLessThan,
+    IntegerLessOrEqual,
+    IntegerEqual,
+    IntegerNotEqual
 }
