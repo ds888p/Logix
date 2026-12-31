@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Logix.BlockEditor</RootNamespace>
+    <AssemblyName>Logix.BlockEditor</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Logix.Core\Logix.Core.csproj" />
+  </ItemGroup>
+</Project>

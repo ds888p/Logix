@@ -1,0 +1,25 @@
+<Application x:Class="Logix.App.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             StartupUri="MainWindow.xaml">
+    <Application.Resources>
+        <SolidColorBrush x:Key="WindowBackground" Color="#171B22" />
+        <SolidColorBrush x:Key="PanelBackground" Color="#202631" />
+        <SolidColorBrush x:Key="PanelBorder" Color="#343E4D" />
+        <SolidColorBrush x:Key="PrimaryText" Color="#EDF2F7" />
+        <SolidColorBrush x:Key="SecondaryText" Color="#AAB6C5" />
+        <SolidColorBrush x:Key="Accent" Color="#55A9F5" />
+        <Style TargetType="Button">
+            <Setter Property="Foreground" Value="{StaticResource PrimaryText}" />
+            <Setter Property="Background" Value="#303B4B" />
+            <Setter Property="BorderBrush" Value="#46556A" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="10,7" />
+            <Setter Property="Margin" Value="3" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <Style TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource PrimaryText}" />
+        </Style>
+    </Application.Resources>
+</Application>
