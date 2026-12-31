@@ -53,7 +53,7 @@ Planned modules, to be introduced when their first implementation is ready:
 - Share a central block/port definition catalog between the editor and domain layer.
 - Validate block references, port directions, data types, duplicate connections and single-driver inputs.
 - Assign PLC-style logical tag names to digital, Real and Integer I/O blocks; validate identifier syntax and case-insensitive uniqueness.
-- Store a project-wide tag table in the project model. Each tag has a stable ID, a unique case-insensitive symbol name, a Boolean/Integer/Real data type, a description and a typed initial value; validation rejects invalid names, duplicate IDs/names and non-finite Real initial values.
+- Manage a project-wide tag table in the desktop UI: add, delete and select tags; edit the symbol name, Boolean/Integer/Real data type, typed initial value and description. Tags are saved and restored with the project. Validation rejects invalid names, duplicate IDs/names and non-finite Real initial values.
 - Simulate Boolean logic, typed Integer and Real constants, outputs, arithmetic and comparison blocks without hardware.
 - Execute TON timers and CTU counters during periodic scan-cycle simulation.
 - Start and stop live simulation from the desktop workspace.
@@ -63,7 +63,7 @@ Planned modules, to be introduced when their first implementation is ready:
 
 The simulator runs deterministic PLC-style scan cycles, and the desktop UI executes a scan every 50 ms while simulation is active. TON timers accumulate elapsed scan time and reset when their input goes low. CTU counters increment on each rising edge of CU, reset while R is high, and activate Q when the configured preset count is reached. TON and CTU presets are stored in the project; accumulated timer time and counter state remain runtime-only. Real-number blocks use IEEE 754 double precision: Real Input provides a live runtime value, Real Constant provides a configured value, ADD/SUB/MUL/DIV perform arithmetic, and Real Output exposes the resulting value. Numeric ports are type-checked by the shared block catalog; division by zero and non-finite results are reported as simulation errors. Greater-than, greater-or-equal, less-than, less-or-equal, equal and not-equal blocks compare Real values and produce Boolean signals that can feed ordinary logic, timers and counters. Integer values use signed 64-bit semantics with checked overflow and division-by-zero errors; Integer Input provides a live runtime value, while Integer Constant is fixed project configuration; integer arithmetic and comparison results can feed Boolean logic. The live editor displays signal states, counter values and numeric results.
 
-The central tag table is currently a persisted domain feature with validation. It is not yet exposed in the desktop UI, and blocks do not yet read from or write to these shared tags. Those are the next integration steps. Existing I/O block tag names remain block metadata for backward compatibility.
+The central tag table is available in the desktop properties panel and persists with the project. Blocks do not yet read from or write to these shared tags; typed Tag Read/Tag Write blocks and scan-cycle runtime semantics are the next integration steps. Existing I/O block tag names remain block metadata for backward compatibility.
 
 ## Build
 
