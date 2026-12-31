@@ -53,9 +53,13 @@ public sealed class ScanCycleEngineTests
     [Fact]
     public void Failed_scan_does_not_advance_runtime_metrics()
     {
+        var duplicateId = Guid.NewGuid();
         var invalidProject = new BlockProject
         {
-            Blocks = [new BlockNode { Kind = BlockKind.Counter }]
+            Blocks = [
+                new BlockNode { Id = duplicateId, Kind = BlockKind.Input },
+                new BlockNode { Id = duplicateId, Kind = BlockKind.Output }
+            ]
         };
         var engine = new ScanCycleEngine();
 
@@ -199,12 +203,12 @@ public sealed class ScanCycleEngineTests
     }
 
     [Fact]
-    public void Failed_scan_does_not_partially_advance_timer_state_when_counter_is_unsupported()
+    public void Failed_scan_does_not_partially_advance_timer_state_when_project_is_invalid()
     {
         var input = new BlockNode { Kind = BlockKind.Input };
         var timer = new BlockNode { Kind = BlockKind.TimerOnDelay, PresetMilliseconds = 1000 };
-        var counter = new BlockNode { Kind = BlockKind.Counter };
-        var project = new BlockProject { Blocks = [input, timer, counter] };
+        var duplicate = new BlockNode { Id = input.Id, Kind = BlockKind.Counter };
+        var project = new BlockProject { Blocks = [input, timer, duplicate] };
         var engine = new ScanCycleEngine();
 
         var result = engine.ExecuteScan(project,
@@ -214,6 +218,106 @@ public sealed class ScanCycleEngineTests
         Assert.False(result.Succeeded);
         Assert.Equal(0, engine.CycleCount);
         Assert.Equal(0, engine.RuntimeStates.Count);
+    }
+
+
+    [Fact]
+    public void Counter_increments_once_per_rising_edge_and_activates_at_preset()
+    {
+        var input = new BlockNode { Kind = BlockKind.Input };
+        var counter = new BlockNode { Kind = BlockKind.Counter, PresetCount = 2 };
+        var output = new BlockNode { Kind = BlockKind.Output };
+        var project = new BlockProject
+        {
+            Blocks = [input, counter, output],
+            Connections =
+            [
+                new BlockConnection { SourceBlockId = input.Id, SourcePort = "out", TargetBlockId = counter.Id, TargetPort = "cu" },
+                new BlockConnection { SourceBlockId = counter.Id, SourcePort = "out", TargetBlockId = output.Id, TargetPort = "in" }
+            ]
+        };
+        var engine = new ScanCycleEngine();
+        var inputs = new Dictionary<Guid, bool> { [input.Id] = true };
+
+        var firstHigh = engine.ExecuteScan(project, inputs);
+        var heldHigh = engine.ExecuteScan(project, inputs);
+        var low = engine.ExecuteScan(project, new Dictionary<Guid, bool> { [input.Id] = false });
+        var secondHigh = engine.ExecuteScan(project, inputs);
+
+        Assert.True(firstHigh.Succeeded);
+        Assert.Equal(1, firstHigh.Simulation.CounterValues[counter.Id]);
+        Assert.False(firstHigh.Simulation.OutputValues[output.Id]);
+        Assert.Equal(1, heldHigh.Simulation.CounterValues[counter.Id]);
+        Assert.Equal(1, low.Simulation.CounterValues[counter.Id]);
+        Assert.Equal(2, secondHigh.Simulation.CounterValues[counter.Id]);
+        Assert.True(secondHigh.Simulation.OutputValues[output.Id]);
+        Assert.True(secondHigh.Simulation.Values[(counter.Id, "out")]);
+    }
+
+    [Fact]
+    public void Counter_reset_clears_count_and_output()
+    {
+        var countInput = new BlockNode { Kind = BlockKind.Input };
+        var resetInput = new BlockNode { Kind = BlockKind.Input };
+        var counter = new BlockNode { Kind = BlockKind.Counter, PresetCount = 1 };
+        var project = new BlockProject
+        {
+            Blocks = [countInput, resetInput, counter],
+            Connections =
+            [
+                new BlockConnection { SourceBlockId = countInput.Id, SourcePort = "out", TargetBlockId = counter.Id, TargetPort = "cu" },
+                new BlockConnection { SourceBlockId = resetInput.Id, SourcePort = "out", TargetBlockId = counter.Id, TargetPort = "r" }
+            ]
+        };
+        var engine = new ScanCycleEngine();
+
+        engine.ExecuteScan(project, new Dictionary<Guid, bool> { [countInput.Id] = true });
+        var reset = engine.ExecuteScan(project, new Dictionary<Guid, bool>
+        {
+            [countInput.Id] = true,
+            [resetInput.Id] = true
+        });
+
+        Assert.True(reset.Succeeded);
+        Assert.Equal(0, reset.Simulation.CounterValues[counter.Id]);
+        Assert.False(reset.Simulation.Values[(counter.Id, "out")]);
+    }
+
+    [Fact]
+    public void Counter_rejects_non_positive_preset()
+    {
+        var counter = new BlockNode { Kind = BlockKind.Counter, PresetCount = 0 };
+        var engine = new ScanCycleEngine();
+
+        var result = engine.ExecuteScan(new BlockProject { Blocks = [counter] });
+
+        Assert.False(result.Succeeded);
+        Assert.Contains(result.Simulation.Errors, error => error.StartsWith("CTU001:"));
+        Assert.Equal(0, engine.CycleCount);
+        Assert.Equal(0, engine.RuntimeStates.Count);
+    }
+
+    [Fact]
+    public void Counter_state_is_cleared_when_block_is_removed()
+    {
+        var input = new BlockNode { Kind = BlockKind.Input };
+        var counter = new BlockNode { Kind = BlockKind.Counter };
+        var project = new BlockProject
+        {
+            Blocks = [input, counter],
+            Connections =
+            [
+                new BlockConnection { SourceBlockId = input.Id, SourcePort = "out", TargetBlockId = counter.Id, TargetPort = "cu" }
+            ]
+        };
+        var engine = new ScanCycleEngine();
+        engine.ExecuteScan(project, new Dictionary<Guid, bool> { [input.Id] = true });
+        Assert.True(engine.RuntimeStates.TryGet<CounterRuntimeState>(counter.Id, out _));
+
+        project.Blocks.Remove(counter);
+        engine.ExecuteScan(project);
+
+        Assert.False(engine.RuntimeStates.TryGet<CounterRuntimeState>(counter.Id, out _));
     }
 
 }
