@@ -125,6 +125,48 @@ public sealed class ProjectValidator
                     $"Wire junction '{junction.Id}' has invalid coordinates."));
         }
 
+        var wiring = project.Wiring;
+        if (wiring is not null && (wiring.Nodes.Count > 0 || wiring.Segments.Count > 0))
+        {
+            var wireNodeIds = new HashSet<Guid>();
+            foreach (var node in wiring.Nodes)
+            {
+                if (!wireNodeIds.Add(node.Id))
+                    issues.Add(new(ValidationSeverity.Error, "WIR005",
+                        $"Duplicate wiring node ID '{node.Id}'."));
+
+                if (node.Kind == WireNodeKind.Junction &&
+                    (!double.IsFinite(node.X) || !double.IsFinite(node.Y)))
+                    issues.Add(new(ValidationSeverity.Error, "WIR006",
+                        $"Wiring junction '{node.Id}' has invalid coordinates."));
+
+                if (node.Kind == WireNodeKind.Terminal &&
+                    (node.BlockId is null || string.IsNullOrWhiteSpace(node.PortId)))
+                    issues.Add(new(ValidationSeverity.Error, "WIR007",
+                        $"Wiring terminal '{node.Id}' has no block or port reference."));
+            }
+
+            var edgeKeys = new HashSet<(Guid First, Guid Second)>();
+            foreach (var segment in wiring.Segments)
+            {
+                if (!wireNodeIds.Contains(segment.StartNodeId) ||
+                    !wireNodeIds.Contains(segment.EndNodeId))
+                    issues.Add(new(ValidationSeverity.Error, "WIR008",
+                        $"Wire segment '{segment.Id}' references a missing node."));
+
+                if (segment.StartNodeId == segment.EndNodeId)
+                    issues.Add(new(ValidationSeverity.Error, "WIR009",
+                        $"Wire segment '{segment.Id}' connects a node to itself."));
+
+                var key = segment.StartNodeId.CompareTo(segment.EndNodeId) <= 0
+                    ? (segment.StartNodeId, segment.EndNodeId)
+                    : (segment.EndNodeId, segment.StartNodeId);
+                if (!edgeKeys.Add(key))
+                    issues.Add(new(ValidationSeverity.Error, "WIR010",
+                        $"Duplicate wire segment between '{key.Item1}' and '{key.Item2}'."));
+            }
+        }
+
         var connectedInputs = new HashSet<(Guid BlockId, string PortId)>();
         var duplicateConnections = new HashSet<(Guid Source, string SourcePort, Guid Target, string TargetPort)>();
 
