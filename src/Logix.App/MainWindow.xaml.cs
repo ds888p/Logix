@@ -111,6 +111,18 @@ public partial class MainWindow : Window
         }
     }
 
+    private void AutoLayout_Click(object sender, RoutedEventArgs e)
+    {
+        if (!EditorSurface.AutoLayout())
+        {
+            MessageBox.Show(this,
+                "Automatic layout is unavailable because the project contains a connection cycle. No block positions were changed.",
+                "Cannot arrange cyclic project",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+        }
+    }
+
     private void ZoomIn_Click(object sender, RoutedEventArgs e) => EditorSurface.ZoomIn();
 
     private void ZoomOut_Click(object sender, RoutedEventArgs e) => EditorSurface.ZoomOut();
