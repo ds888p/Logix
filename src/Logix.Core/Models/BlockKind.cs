@@ -14,5 +14,11 @@ public enum BlockKind
     Add,
     Subtract,
     Multiply,
-    Divide
+    Divide,
+    GreaterThan,
+    GreaterOrEqual,
+    LessThan,
+    LessOrEqual,
+    Equal,
+    NotEqual
 }
