@@ -468,6 +468,81 @@ public sealed class BlockCanvas : FrameworkElement
         dc.DrawText(formatted, origin);
     }
 
+    public void ZoomIn() => ZoomAt(new Point(ActualWidth / 2, ActualHeight / 2), 1.15);
+
+    public void ZoomOut() => ZoomAt(new Point(ActualWidth / 2, ActualHeight / 2), 1 / 1.15);
+
+    public void ResetView()
+    {
+        _zoom = 1;
+        _pan = new Vector(80, 70);
+        InvalidateVisual();
+    }
+
+    private void ZoomAt(Point pointer, double factor)
+    {
+        var worldBeforeZoom = ToWorld(pointer);
+        _zoom = Math.Clamp(_zoom * factor, 0.35, 2.5);
+        _pan = new Vector(pointer.X - worldBeforeZoom.X * _zoom,
+            pointer.Y - worldBeforeZoom.Y * _zoom);
+        InvalidateVisual();
+    }
+
+    private BlockConnection? HitTestConnection(Point worldPoint)
+    {
+        if (Connections is null || Blocks is null)
+            return null;
+
+        var lookup = Blocks.ToDictionary(block => block.Id);
+        BlockConnection? nearest = null;
+        var nearestDistance = 10.0;
+
+        foreach (var connection in Connections)
+        {
+            if (!lookup.TryGetValue(connection.SourceBlockId, out var source) ||
+                !lookup.TryGetValue(connection.TargetBlockId, out var target))
+                continue;
+
+            var start = GetPortPosition(source, connection.SourcePort, true);
+            var end = GetPortPosition(target, connection.TargetPort, false);
+            var handle = Math.Max(36, Math.Abs(end.X - start.X) * 0.45);
+            var control1 = new Point(start.X + handle, start.Y);
+            var control2 = new Point(end.X - handle, end.Y);
+            var previous = start;
+
+            for (var step = 1; step <= 24; step++)
+            {
+                var t = step / 24.0;
+                var u = 1 - t;
+                var point = new Point(
+                    u * u * u * start.X + 3 * u * u * t * control1.X +
+                    3 * u * t * t * control2.X + t * t * t * end.X,
+                    u * u * u * start.Y + 3 * u * u * t * control1.Y +
+                    3 * u * t * t * control2.Y + t * t * t * end.Y);
+                var distance = DistanceToSegment(worldPoint, previous, point);
+                if (distance < nearestDistance)
+                {
+                    nearestDistance = distance;
+                    nearest = connection;
+                }
+                previous = point;
+            }
+        }
+
+        return nearest;
+    }
+
+    private static double DistanceToSegment(Point point, Point start, Point end)
+    {
+        var segment = end - start;
+        var lengthSquared = segment.LengthSquared;
+        if (lengthSquared < 0.0001)
+            return (point - start).Length;
+
+        var t = Math.Clamp(Vector.Multiply(point - start, segment) / lengthSquared, 0, 1);
+        return (point - (start + t * segment)).Length;
+    }
+
     private Point ToWorld(Point screenPoint)
         => new((screenPoint.X - _pan.X) / _zoom, (screenPoint.Y - _pan.Y) / _zoom);
 
@@ -484,6 +559,20 @@ public sealed class BlockCanvas : FrameworkElement
         }
 
         return null;
+    }
+
+    protected override void OnMouseRightButtonDown(MouseButtonEventArgs e)
+    {
+        var world = ToWorld(e.GetPosition(this));
+        var connection = HitTestConnection(world);
+        if (connection is not null && Connections is not null)
+        {
+            Connections.Remove(connection);
+            e.Handled = true;
+            InvalidateVisual();
+        }
+
+        base.OnMouseRightButtonDown(e);
     }
 
     protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
@@ -594,14 +683,7 @@ public sealed class BlockCanvas : FrameworkElement
     protected override void OnMouseWheel(MouseWheelEventArgs e)
     {
         var pointer = e.GetPosition(this);
-        var worldBeforeZoom = ToWorld(pointer);
-        var factor = e.Delta > 0 ? 1.1 : 1 / 1.1;
-        _zoom = Math.Clamp(_zoom * factor, 0.35, 2.5);
-        _pan = new Vector(
-            pointer.X - worldBeforeZoom.X * _zoom,
-            pointer.Y - worldBeforeZoom.Y * _zoom);
-
-        InvalidateVisual();
+        ZoomAt(pointer, e.Delta > 0 ? 1.1 : 1 / 1.1);
         e.Handled = true;
         base.OnMouseWheel(e);
     }
