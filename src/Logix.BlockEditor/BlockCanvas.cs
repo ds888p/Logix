@@ -493,6 +493,99 @@ public sealed class BlockCanvas : FrameworkElement
         dc.DrawText(formatted, origin);
     }
 
+    /// <summary>
+    /// Arranges blocks from left to right according to their data-flow dependencies.
+    /// Returns false without changing positions when the graph contains a cycle.
+    /// </summary>
+    public bool AutoLayout()
+    {
+        if (Blocks is null || Blocks.Count == 0)
+            return true;
+
+        var blocks = Blocks.ToArray();
+        var blockIds = blocks.Select(block => block.Id).ToHashSet();
+        var outgoing = blocks.ToDictionary(block => block.Id, _ => new List<Guid>());
+        var incoming = blocks.ToDictionary(block => block.Id, _ => new List<Guid>());
+        var inDegree = blocks.ToDictionary(block => block.Id, _ => 0);
+
+        if (Connections is not null)
+        {
+            foreach (var connection in Connections)
+            {
+                if (!blockIds.Contains(connection.SourceBlockId) ||
+                    !blockIds.Contains(connection.TargetBlockId))
+                    continue;
+
+                outgoing[connection.SourceBlockId].Add(connection.TargetBlockId);
+                incoming[connection.TargetBlockId].Add(connection.SourceBlockId);
+                inDegree[connection.TargetBlockId]++;
+            }
+        }
+
+        var ready = new Queue<Guid>(blocks
+            .Where(block => inDegree[block.Id] == 0)
+            .OrderBy(block => block.X)
+            .ThenBy(block => block.Y)
+            .Select(block => block.Id));
+        var layers = blocks.ToDictionary(block => block.Id, _ => 0);
+        var ordered = new List<Guid>(blocks.Length);
+
+        while (ready.Count > 0)
+        {
+            var current = ready.Dequeue();
+            ordered.Add(current);
+
+            foreach (var target in outgoing[current])
+            {
+                layers[target] = Math.Max(layers[target], layers[current] + 1);
+                inDegree[target]--;
+                if (inDegree[target] == 0)
+                    ready.Enqueue(target);
+            }
+        }
+
+        // Do not partially rearrange a graph that cannot be topologically ordered.
+        if (ordered.Count != blocks.Length)
+            return false;
+
+        var byId = blocks.ToDictionary(block => block.Id);
+        var rowById = new Dictionary<Guid, int>();
+        var columnSpacing = 300.0;
+        var rowSpacing = 148.0;
+        var originX = 80.0;
+        var originY = 70.0;
+        var maxLayer = layers.Values.Max();
+
+        for (var layer = 0; layer <= maxLayer; layer++)
+        {
+            var layerBlocks = blocks.Where(block => layers[block.Id] == layer);
+            var arranged = layer == 0
+                ? layerBlocks.OrderBy(block => block.Y).ThenBy(block => block.X).ToList()
+                : layerBlocks
+                    .OrderBy(block =>
+                    {
+                        var predecessors = incoming[block.Id];
+                        return predecessors.Count == 0
+                            ? block.Y
+                            : predecessors.Average(id => rowById[id]);
+                    })
+                    .ThenBy(block => block.Y)
+                    .ThenBy(block => block.X)
+                    .ToList();
+
+            for (var row = 0; row < arranged.Count; row++)
+            {
+                var block = arranged[row];
+                block.X = originX + layer * columnSpacing;
+                block.Y = originY + row * rowSpacing;
+                rowById[block.Id] = row;
+            }
+        }
+
+        InvalidateVisual();
+        return true;
+    }
+
     public void ZoomIn() => ZoomAt(new Point(ActualWidth / 2, ActualHeight / 2), 1.15);
 
     public void ZoomOut() => ZoomAt(new Point(ActualWidth / 2, ActualHeight / 2), 1 / 1.15);
