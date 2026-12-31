@@ -50,6 +50,9 @@ public sealed class BlockCanvas : FrameworkElement
     private BlockConnection? _selectedConnection;
     private WireJunction? _draggingJunction;
     private Point _junctionDragOffset;
+    private bool _junctionMoved;
+    private BlockConnection? _pendingBranchConnection;
+    private Guid? _pendingBranchJunctionId;
 
     public static readonly DependencyProperty BlocksProperty =
         DependencyProperty.Register(
@@ -492,32 +495,52 @@ public sealed class BlockCanvas : FrameworkElement
     {
         if (hit.IsOutput)
         {
+            _pendingBranchConnection = null;
+            _pendingBranchJunctionId = null;
             _pendingSource = hit;
             SelectedBlock = hit.Block;
             return;
         }
 
-        if (_pendingSource is not { } source || Connections is null ||
-            source.Block.Id == hit.Block.Id)
-            return;
+        if (Connections is null) return;
+
+        BlockConnection? connection;
+        if (_pendingBranchConnection is not null && _pendingBranchJunctionId is { } branchId)
+        {
+            var branch = _pendingBranchConnection;
+            connection = new BlockConnection
+            {
+                SourceBlockId = branch.SourceBlockId,
+                SourcePort = branch.SourcePort,
+                TargetBlockId = hit.Block.Id,
+                TargetPort = hit.Port,
+                JunctionIds = branch.JunctionIds.TakeWhile(id => id != branchId).Append(branchId).ToList()
+            };
+        }
+        else if (_pendingSource is { } source && source.Block.Id != hit.Block.Id)
+        {
+            connection = new BlockConnection
+            {
+                SourceBlockId = source.Block.Id,
+                SourcePort = source.Port,
+                TargetBlockId = hit.Block.Id,
+                TargetPort = hit.Port
+            };
+        }
+        else return;
 
         // Each input accepts one source. A new connection replaces the old one.
         foreach (var old in Connections.Where(c =>
                      c.TargetBlockId == hit.Block.Id && c.TargetPort == hit.Port).ToArray())
             Connections.Remove(old);
 
-        var connection = new BlockConnection
-        {
-            SourceBlockId = source.Block.Id,
-            SourcePort = source.Port,
-            TargetBlockId = hit.Block.Id,
-            TargetPort = hit.Port
-        };
         Connections.Add(connection);
         _selectedConnection = connection;
 
         SelectedBlock = hit.Block;
         _pendingSource = null;
+        _pendingBranchConnection = null;
+        _pendingBranchJunctionId = null;
     }
 
     private readonly record struct PortHit(BlockNode Block, string Port, bool IsOutput, Point Position);
@@ -747,6 +770,7 @@ public sealed class BlockCanvas : FrameworkElement
         if (junction is not null)
         {
             _draggingJunction = junction;
+            _junctionMoved = false;
             _junctionDragOffset = new Point(world.X - junction.X, world.Y - junction.Y);
             CaptureMouse();
             e.Handled = true;
@@ -770,7 +794,11 @@ public sealed class BlockCanvas : FrameworkElement
         _selectedConnection = wire;
         SetCurrentValue(SelectedBlockProperty, block);
         if (block is null)
+        {
             _pendingSource = null;
+            _pendingBranchConnection = null;
+            _pendingBranchJunctionId = null;
+        }
 
         if (wire is not null)
         {
@@ -809,6 +837,7 @@ public sealed class BlockCanvas : FrameworkElement
             var world = ToWorld(pointer);
             _draggingJunction.X = Math.Round((world.X - _junctionDragOffset.X) / 12) * 12;
             _draggingJunction.Y = Math.Round((world.Y - _junctionDragOffset.Y) / 12) * 12;
+            _junctionMoved = true;
             InvalidateVisual();
         }
         else if (_draggingBlock is not null && e.LeftButton == MouseButtonState.Pressed)
@@ -835,9 +864,11 @@ public sealed class BlockCanvas : FrameworkElement
             InvalidateVisual();
             e.Handled = true;
         }
-        else if (e.Key == Key.Escape && _pendingSource is not null)
+        else if (e.Key == Key.Escape && (_pendingSource is not null || _pendingBranchConnection is not null))
         {
             _pendingSource = null;
+            _pendingBranchConnection = null;
+            _pendingBranchJunctionId = null;
             InvalidateVisual();
             e.Handled = true;
         }
@@ -847,6 +878,12 @@ public sealed class BlockCanvas : FrameworkElement
     protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e)
     {
         _draggingBlock = null;
+        if (_draggingJunction is not null && !_junctionMoved && Connections is not null)
+        {
+            _pendingBranchConnection = Connections.FirstOrDefault(item => item.JunctionIds.Contains(_draggingJunction.Id));
+            _pendingBranchJunctionId = _pendingBranchConnection is null ? null : _draggingJunction.Id;
+            _pendingSource = null;
+        }
         _draggingJunction = null;
         if (!_isPanning)
             ReleaseMouseCapture();
