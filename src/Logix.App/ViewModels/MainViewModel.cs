@@ -47,6 +47,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
     public ObservableCollection<BlockNode> Blocks { get; } = [];
     public ObservableCollection<BlockConnection> Connections { get; } = [];
+    public ObservableCollection<WireJunction> Junctions { get; } = [];
     public ObservableCollection<DigitalInputViewModel> DigitalInputs { get; } = [];
     public ObservableCollection<RealInputViewModel> RealInputs { get; } = [];
     public ObservableCollection<IntegerInputViewModel> IntegerInputs { get; } = [];
@@ -709,6 +710,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
             Name = ProjectName,
             Blocks = Blocks.ToList(),
             Connections = Connections.ToList(),
+            Junctions = Junctions.ToList(),
             Tags = Tags.ToList()
         };
         var inputs = DigitalInputs.ToDictionary(item => item.BlockId, item => item.IsOn);
@@ -788,6 +790,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         StopSimulation();
         Blocks.Clear();
         Connections.Clear();
+        Junctions.Clear();
         Tags.Clear();
         SelectedTag = null;
         DigitalInputs.Clear();
@@ -838,6 +841,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
         foreach (var block in project.Blocks) Blocks.Add(block);
         Connections.Clear();
         foreach (var connection in project.Connections) Connections.Add(connection);
+        Junctions.Clear();
+        foreach (var junction in project.Junctions ?? []) Junctions.Add(junction);
         Tags.Clear();
         foreach (var tag in project.Tags ?? []) Tags.Add(tag);
         SelectedTag = Tags.FirstOrDefault();
