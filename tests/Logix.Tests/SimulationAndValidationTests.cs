@@ -104,6 +104,76 @@ public sealed class SimulationEngineTests
     }
 
     [Fact]
+    public void Real_constants_can_be_added_and_sent_to_real_output()
+    {
+        var first = new BlockNode { Kind = BlockKind.RealConstant, NumericValue = 12.5 };
+        var second = new BlockNode { Kind = BlockKind.RealConstant, NumericValue = 5 };
+        var add = NewBlock(BlockKind.Add);
+        var output = NewBlock(BlockKind.RealOutput);
+        var project = Project(
+            [first, second, add, output],
+            [
+                Connect(first, "out", add, "in1"),
+                Connect(second, "out", add, "in2"),
+                Connect(add, "out", output, "in")
+            ]);
+
+        var result = _engine.Execute(project);
+
+        Assert.True(result.Succeeded);
+        Assert.Equal(17.5, result.NumericValues[(add.Id, "out")]);
+        Assert.Equal(17.5, result.NumericOutputValues[output.Id]);
+    }
+
+    [Fact]
+    public void Real_arithmetic_supports_subtract_multiply_and_divide()
+    {
+        var a = new BlockNode { Kind = BlockKind.RealConstant, NumericValue = 20 };
+        var b = new BlockNode { Kind = BlockKind.RealConstant, NumericValue = 4 };
+        var subtract = NewBlock(BlockKind.Subtract);
+        var multiply = NewBlock(BlockKind.Multiply);
+        var divide = NewBlock(BlockKind.Divide);
+        var output = NewBlock(BlockKind.RealOutput);
+        var project = Project(
+            [a, b, subtract, multiply, divide, output],
+            [
+                Connect(a, "out", subtract, "in1"),
+                Connect(b, "out", subtract, "in2"),
+                Connect(subtract, "out", multiply, "in1"),
+                Connect(b, "out", multiply, "in2"),
+                Connect(multiply, "out", divide, "in1"),
+                Connect(b, "out", divide, "in2"),
+                Connect(divide, "out", output, "in")
+            ]);
+
+        var result = _engine.Execute(project);
+
+        Assert.True(result.Succeeded);
+        Assert.Equal(16, result.NumericValues[(subtract.Id, "out")]);
+        Assert.Equal(64, result.NumericValues[(multiply.Id, "out")]);
+        Assert.Equal(16, result.NumericOutputValues[output.Id]);
+    }
+
+    [Fact]
+    public void Division_by_zero_is_reported()
+    {
+        var numerator = new BlockNode { Kind = BlockKind.RealConstant, NumericValue = 10 };
+        var denominator = new BlockNode { Kind = BlockKind.RealConstant, NumericValue = 0 };
+        var divide = NewBlock(BlockKind.Divide);
+        var project = Project(
+            [numerator, denominator, divide],
+            [
+                Connect(numerator, "out", divide, "in1"),
+                Connect(denominator, "out", divide, "in2")
+            ]);
+
+        var result = _engine.Execute(project);
+
+        Assert.False(result.Succeeded);
+        Assert.Contains(result.Errors, error => error.StartsWith("NUM002:"));
+    }
+
+    [Fact]
     public void Missing_digital_input_defaults_to_false()
     {
         var input = NewBlock(BlockKind.Input);
