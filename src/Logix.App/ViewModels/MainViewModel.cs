@@ -28,6 +28,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private string _numericValueValidationMessage = string.Empty;
     private string _integerValueText = string.Empty;
     private string _integerValueValidationMessage = string.Empty;
+    private string _tagNameText = string.Empty;
+    private string _tagNameValidationMessage = string.Empty;
     private IReadOnlyDictionary<Guid, double> _numericOutputValues = new Dictionary<Guid, double>();
     private IReadOnlyDictionary<(Guid BlockId, string PortId), long> _integerValues = new Dictionary<(Guid, string), long>();
     private IReadOnlyDictionary<Guid, long> _integerOutputValues = new Dictionary<Guid, long>();
@@ -55,6 +57,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
             OnPropertyChanged(nameof(IsCounterSelected));
             OnPropertyChanged(nameof(IsRealConstantSelected));
             OnPropertyChanged(nameof(IsIntegerConstantSelected));
+            OnPropertyChanged(nameof(IsIoBlockSelected));
             TimerPresetValidationMessage = string.Empty;
             CounterPresetValidationMessage = string.Empty;
             TimerPresetText = value?.Kind == BlockKind.TimerOnDelay
@@ -71,6 +74,10 @@ public sealed class MainViewModel : INotifyPropertyChanged
             IntegerValueText = value?.Kind == BlockKind.IntegerConstant
                 ? value.IntegerValue.ToString(System.Globalization.CultureInfo.InvariantCulture)
                 : string.Empty;
+            TagNameValidationMessage = string.Empty;
+            TagNameText = value is not null && IsPhysicalIoBlock(value.Kind)
+                ? value.TagName
+                : string.Empty;
             DeleteSelectedCommand.NotifyCanExecuteChanged();
         }
     }
@@ -82,6 +89,40 @@ public sealed class MainViewModel : INotifyPropertyChanged
     public bool IsRealConstantSelected => SelectedBlock?.Kind == BlockKind.RealConstant;
 
     public bool IsIntegerConstantSelected => SelectedBlock?.Kind == BlockKind.IntegerConstant;
+
+    public bool IsIoBlockSelected => SelectedBlock is not null && IsPhysicalIoBlock(SelectedBlock.Kind);
+
+    public string TagNameText
+    {
+        get => _tagNameText;
+        set
+        {
+            if (_tagNameText == value) return;
+            _tagNameText = value;
+            OnPropertyChanged();
+
+            if (SelectedBlock is null || !IsPhysicalIoBlock(SelectedBlock.Kind))
+                return;
+
+            SelectedBlock.TagName = value.Trim();
+            TagNameValidationMessage = string.Empty;
+        }
+    }
+
+    public string TagNameValidationMessage
+    {
+        get => _tagNameValidationMessage;
+        private set
+        {
+            if (_tagNameValidationMessage == value) return;
+            _tagNameValidationMessage = value;
+            OnPropertyChanged();
+        }
+    }
+
+    private static bool IsPhysicalIoBlock(BlockKind kind) => kind is
+        BlockKind.Input or BlockKind.Output or BlockKind.RealInput or
+        BlockKind.RealOutput or BlockKind.IntegerInput or BlockKind.IntegerOutput;
 
     public string TimerPresetText
     {
@@ -470,10 +511,21 @@ public sealed class MainViewModel : INotifyPropertyChanged
             !Enum.TryParse<BlockKind>(value, ignoreCase: true, out var kind)) return;
 
         var offset = (Blocks.Count % 6) * 24;
+        var blockNumber = Blocks.Count + 1;
         var block = new BlockNode
         {
             Kind = kind,
-            Name = $"{kind} {Blocks.Count + 1}",
+            Name = $"{kind} {blockNumber}",
+            TagName = kind switch
+            {
+                BlockKind.Input => $"DI_{blockNumber}",
+                BlockKind.Output => $"DO_{blockNumber}",
+                BlockKind.RealInput => $"AI_{blockNumber}",
+                BlockKind.RealOutput => $"AO_{blockNumber}",
+                BlockKind.IntegerInput => $"II_{blockNumber}",
+                BlockKind.IntegerOutput => $"IO_{blockNumber}",
+                _ => string.Empty
+            },
             X = 100 + offset,
             Y = 100 + offset
         };
@@ -517,7 +569,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
         if (!string.IsNullOrEmpty(TimerPresetValidationMessage) ||
             !string.IsNullOrEmpty(CounterPresetValidationMessage) ||
             !string.IsNullOrEmpty(NumericValueValidationMessage) ||
-            !string.IsNullOrEmpty(IntegerValueValidationMessage))
+            !string.IsNullOrEmpty(IntegerValueValidationMessage) ||
+            !string.IsNullOrEmpty(TagNameValidationMessage))
             throw new InvalidOperationException("The selected block configuration is invalid. Correct it before saving.");
 
         var project = new BlockProject
