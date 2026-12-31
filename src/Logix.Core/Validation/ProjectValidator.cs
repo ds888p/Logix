@@ -4,7 +4,7 @@ using Logix.Core.Models;
 namespace Logix.Core.Validation;
 
 /// <summary>
-/// Validates project graph structure before simulation or download.
+/// Validates project graph structure and block configuration before execution.
 /// </summary>
 public sealed class ProjectValidator
 {
@@ -24,6 +24,10 @@ public sealed class ProjectValidator
             if (!BlockDefinitionCatalog.TryGet(block.Kind, out _))
                 issues.Add(new(ValidationSeverity.Error, "BLK002",
                     $"Block kind '{block.Kind}' is not supported.", block.Id));
+
+            if (block.Kind == BlockKind.TimerOnDelay && block.PresetMilliseconds <= 0)
+                issues.Add(new(ValidationSeverity.Error, "TMR001",
+                    "TON preset must be greater than zero milliseconds.", block.Id));
         }
 
         var connectedInputs = new HashSet<(Guid BlockId, string PortId)>();
