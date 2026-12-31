@@ -37,20 +37,49 @@ public sealed class WiringGraphMigrationTests
 
         var graph = WiringGraphFactory.FromLegacy(project);
 
-        var junction = Assert.Single(graph.Nodes.Where(node =>
-            node.Kind == WireNodeKind.Junction && node.Id == junctionId));
+        var junction = Assert.Single(graph.Nodes, node =>
+            node.Kind == WireNodeKind.Junction && node.Id == junctionId);
         Assert.Equal(120, junction.X);
         Assert.Equal(84, junction.Y);
         Assert.Equal(3, graph.Segments.Count);
 
-        var sourceTerminal = Assert.Single(graph.Nodes.Where(node =>
+        var sourceTerminal = Assert.Single(graph.Nodes, node =>
             node.Kind == WireNodeKind.Terminal &&
-            node.BlockId == sourceId && node.IsOutput));
+            node.BlockId == sourceId && node.IsOutput);
         Assert.Equal(1, graph.Segments.Count(segment =>
             segment.StartNodeId == sourceTerminal.Id || segment.EndNodeId == sourceTerminal.Id));
 
         Assert.Equal(3, graph.Segments.Count(segment =>
             segment.StartNodeId == junction.Id || segment.EndNodeId == junction.Id));
+    }
+
+    [Fact]
+    public void LegacyBendPoints_RemainElectricallyTransparent()
+    {
+        var bend = new WireJunction
+        {
+            X = 36,
+            Y = 48,
+            IsConnectionPoint = false
+        };
+        var project = new BlockProject
+        {
+            Junctions = [bend],
+            Connections =
+            [
+                new BlockConnection
+                {
+                    SourceBlockId = Guid.NewGuid(),
+                    TargetBlockId = Guid.NewGuid(),
+                    JunctionIds = [bend.Id]
+                }
+            ]
+        };
+
+        var graph = WiringGraphFactory.FromLegacy(project);
+
+        Assert.Contains(graph.Nodes, node =>
+            node.Id == bend.Id && node.Kind == WireNodeKind.Bend);
     }
 
     [Fact]
