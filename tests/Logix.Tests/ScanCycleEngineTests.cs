@@ -51,6 +51,39 @@ public sealed class ScanCycleEngineTests
     }
 
     [Fact]
+    public void Typed_inputs_are_snapshotted_and_applied_on_each_scan()
+    {
+        var realInput = new BlockNode { Kind = BlockKind.RealInput };
+        var integerInput = new BlockNode { Kind = BlockKind.IntegerInput };
+        var realOutput = new BlockNode { Kind = BlockKind.RealOutput };
+        var integerOutput = new BlockNode { Kind = BlockKind.IntegerOutput };
+        var project = new BlockProject
+        {
+            Blocks = [realInput, integerInput, realOutput, integerOutput],
+            Connections =
+            [
+                new BlockConnection { SourceBlockId = realInput.Id, SourcePort = "out", TargetBlockId = realOutput.Id, TargetPort = "in" },
+                new BlockConnection { SourceBlockId = integerInput.Id, SourcePort = "out", TargetBlockId = integerOutput.Id, TargetPort = "in" }
+            ]
+        };
+        var engine = new ScanCycleEngine();
+
+        var first = engine.ExecuteScan(project,
+            realInputs: new Dictionary<Guid, double> { [realInput.Id] = 1.25 },
+            integerInputs: new Dictionary<Guid, long> { [integerInput.Id] = 7 });
+        var second = engine.ExecuteScan(project,
+            realInputs: new Dictionary<Guid, double> { [realInput.Id] = 9.5 },
+            integerInputs: new Dictionary<Guid, long> { [integerInput.Id] = 42 });
+
+        Assert.True(first.Succeeded);
+        Assert.True(second.Succeeded);
+        Assert.Equal(1.25, first.Simulation.NumericOutputValues[realOutput.Id]);
+        Assert.Equal(7, first.Simulation.IntegerOutputValues[integerOutput.Id]);
+        Assert.Equal(9.5, second.Simulation.NumericOutputValues[realOutput.Id]);
+        Assert.Equal(42, second.Simulation.IntegerOutputValues[integerOutput.Id]);
+    }
+
+    [Fact]
     public void Failed_scan_does_not_advance_runtime_metrics()
     {
         var duplicateId = Guid.NewGuid();
