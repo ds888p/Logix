@@ -44,11 +44,9 @@ public sealed class SimulationEngine
 
         // Reject unsupported stateful blocks before execution so a failed scan
         // cannot partially mutate another block's runtime state.
-        if (project.Blocks.Any(block => block.Kind == BlockKind.Counter))
-            return Failed(["SIM001: Counter is stateful and is not implemented yet."]);
-
-        if (runtimeStates is null && project.Blocks.Any(block => block.Kind == BlockKind.TimerOnDelay))
-            return Failed(["SIM001: TimerOnDelay requires scan-cycle execution."]);
+        if (runtimeStates is null && project.Blocks.Any(block =>
+                block.Kind is BlockKind.TimerOnDelay or BlockKind.Counter))
+            return Failed(["SIM001: Stateful blocks require scan-cycle execution."]);
 
         var blocks = project.Blocks.ToDictionary(block => block.Id);
         var orderResult = BuildExecutionOrder(project);
@@ -57,6 +55,7 @@ public sealed class SimulationEngine
 
         var values = new Dictionary<(Guid BlockId, string PortId), bool>();
         var outputValues = new Dictionary<Guid, bool>();
+        var counterValues = new Dictionary<Guid, long>();
 
         foreach (var blockId in orderResult.Order!)
         {
@@ -116,8 +115,32 @@ public sealed class SimulationEngine
                     output = timerState.Output;
                     break;
                 case BlockKind.Counter:
-                    errors.Add("SIM001: Counter is stateful and is not implemented yet.");
-                    continue;
+                    if (runtimeStates is null)
+                    {
+                        errors.Add("SIM001: Counter requires scan-cycle execution.");
+                        continue;
+                    }
+
+                    var counterState = runtimeStates.GetOrCreate(
+                        block.Id, static () => new CounterRuntimeState());
+                    var countInput = ReadInput("cu");
+                    if (ReadInput("r"))
+                    {
+                        counterState.Count = 0;
+                        counterState.Output = false;
+                    }
+                    else
+                    {
+                        if (countInput && !counterState.PreviousInput && counterState.Count < long.MaxValue)
+                            counterState.Count++;
+
+                        counterState.Output = counterState.Count >= block.PresetCount;
+                    }
+
+                    counterState.PreviousInput = countInput;
+                    counterValues[block.Id] = counterState.Count;
+                    output = counterState.Output;
+                    break;
                 default:
                     errors.Add($"SIM002: Unsupported block kind '{block.Kind}'.");
                     continue;
@@ -126,7 +149,7 @@ public sealed class SimulationEngine
             values[(block.Id, "out")] = output;
         }
 
-        return new SimulationResult(values, outputValues, errors);
+        return new SimulationResult(values, outputValues, errors, counterValues);
     }
 
     private static SimulationResult Failed(IEnumerable<string> errors) =>
