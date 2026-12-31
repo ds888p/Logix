@@ -87,7 +87,7 @@
                         CornerRadius="4"
                         Background="#CC202631"
                         IsHitTestVisible="False">
-                    <TextBlock Text="DESIGN WORKSPACE"
+                    <TextBlock Text="DESIGN WORKSPACE  •  Connect: output → input  •  Esc: cancel"
                                FontSize="10"
                                FontWeight="SemiBold"
                                Foreground="{StaticResource SecondaryText}" />
