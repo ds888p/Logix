@@ -31,6 +31,9 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private string _integerValueValidationMessage = string.Empty;
     private string _tagNameText = string.Empty;
     private string _tagNameValidationMessage = string.Empty;
+    private ProjectTag? _selectedTag;
+    private string _tagValueText = string.Empty;
+    private string _tagValidationMessage = string.Empty;
     private IReadOnlyDictionary<Guid, double> _numericOutputValues = new Dictionary<Guid, double>();
     private IReadOnlyDictionary<(Guid BlockId, string PortId), long> _integerValues = new Dictionary<(Guid, string), long>();
     private IReadOnlyDictionary<Guid, long> _integerOutputValues = new Dictionary<Guid, long>();
@@ -45,6 +48,135 @@ public sealed class MainViewModel : INotifyPropertyChanged
     public ObservableCollection<DigitalInputViewModel> DigitalInputs { get; } = [];
     public ObservableCollection<RealInputViewModel> RealInputs { get; } = [];
     public ObservableCollection<IntegerInputViewModel> IntegerInputs { get; } = [];
+    public ObservableCollection<ProjectTag> Tags { get; } = [];
+    public IReadOnlyList<BlockDataType> TagDataTypes { get; } = Enum.GetValues<BlockDataType>();
+
+    public ProjectTag? SelectedTag
+    {
+        get => _selectedTag;
+        set
+        {
+            if (ReferenceEquals(_selectedTag, value)) return;
+            _selectedTag = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(SelectedTagDataType));
+            TagValueText = value is null ? string.Empty : GetTagValueText(value);
+            TagValidationMessage = string.Empty;
+            DeleteSelectedTagCommand.NotifyCanExecuteChanged();
+        }
+    }
+
+    public BlockDataType SelectedTagDataType
+    {
+        get => SelectedTag?.DataType ?? BlockDataType.Boolean;
+        set
+        {
+            if (SelectedTag is null || SelectedTag.DataType == value) return;
+            SelectedTag.DataType = value;
+            OnPropertyChanged();
+            TagValueText = GetTagValueText(SelectedTag);
+            TagValidationMessage = string.Empty;
+        }
+    }
+
+    public string SelectedTagName
+    {
+        get => SelectedTag?.Name ?? string.Empty;
+        set
+        {
+            if (SelectedTag is null || SelectedTag.Name == value) return;
+            SelectedTag.Name = value;
+            OnPropertyChanged();
+            TagValidationMessage = ValidateSelectedTag();
+        }
+    }
+
+    public string SelectedTagDescription
+    {
+        get => SelectedTag?.Description ?? string.Empty;
+        set
+        {
+            if (SelectedTag is null || SelectedTag.Description == value) return;
+            SelectedTag.Description = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public string TagValueText
+    {
+        get => _tagValueText;
+        set
+        {
+            if (_tagValueText == value) return;
+            _tagValueText = value;
+            OnPropertyChanged();
+            if (SelectedTag is null) return;
+
+            switch (SelectedTag.DataType)
+            {
+                case BlockDataType.Boolean when bool.TryParse(value, out var booleanValue):
+                    SelectedTag.InitialBooleanValue = booleanValue;
+                    TagValidationMessage = string.Empty;
+                    break;
+                case BlockDataType.Integer when long.TryParse(value, System.Globalization.NumberStyles.Integer,
+                    System.Globalization.CultureInfo.InvariantCulture, out var integerValue):
+                    SelectedTag.InitialIntegerValue = integerValue;
+                    TagValidationMessage = string.Empty;
+                    break;
+                case BlockDataType.Real when double.TryParse(value, System.Globalization.NumberStyles.Float,
+                    System.Globalization.CultureInfo.InvariantCulture, out var realValue) && double.IsFinite(realValue):
+                    SelectedTag.InitialRealValue = realValue;
+                    TagValidationMessage = string.Empty;
+                    break;
+                default:
+                    TagValidationMessage = SelectedTag.DataType switch
+                    {
+                        BlockDataType.Boolean => "Enter true or false.",
+                        BlockDataType.Integer => "Enter a signed 64-bit integer.",
+                        _ => "Enter a finite number, for example 12.5."
+                    };
+                    break;
+            }
+        }
+    }
+
+    public string TagValidationMessage
+    {
+        get => _tagValidationMessage;
+        private set { if (_tagValidationMessage == value) return; _tagValidationMessage = value; OnPropertyChanged(); }
+    }
+
+    private static string GetTagValueText(ProjectTag tag) => tag.DataType switch
+    {
+        BlockDataType.Boolean => tag.InitialBooleanValue.ToString().ToLowerInvariant(),
+        BlockDataType.Integer => tag.InitialIntegerValue.ToString(System.Globalization.CultureInfo.InvariantCulture),
+        _ => tag.InitialRealValue.ToString("G", System.Globalization.CultureInfo.InvariantCulture)
+    };
+
+    private string ValidateSelectedTag()
+    {
+        if (SelectedTag is null) return string.Empty;
+        var issues = new ProjectValidator().Validate(new BlockProject { Tags = Tags.ToList(), Blocks = Blocks.ToList() });
+        return string.Join(" ", issues.Where(issue => issue.Code.StartsWith("TAG", StringComparison.Ordinal))
+            .Select(issue => issue.Message));
+    }
+
+    private void AddTag(object? _)
+    {
+        var index = 1;
+        while (Tags.Any(tag => string.Equals(tag.Name, $"Tag_{index}", StringComparison.OrdinalIgnoreCase))) index++;
+        var tag = new ProjectTag { Name = $"Tag_{index}", DataType = BlockDataType.Boolean };
+        Tags.Add(tag);
+        SelectedTag = tag;
+    }
+
+    private void DeleteSelectedTag(object? _)
+    {
+        if (SelectedTag is null) return;
+        var index = Tags.IndexOf(SelectedTag);
+        Tags.Remove(SelectedTag);
+        SelectedTag = Tags.Count == 0 ? null : Tags[Math.Min(index, Tags.Count - 1)];
+    }
 
     public BlockNode? SelectedBlock
     {
@@ -385,6 +517,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
     public RelayCommand DeleteSelectedCommand { get; }
     public RelayCommand NewProjectCommand { get; }
     public RelayCommand ToggleSimulationCommand { get; }
+    public RelayCommand AddTagCommand { get; }
+    public RelayCommand DeleteSelectedTagCommand { get; }
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -394,6 +528,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
         DeleteSelectedCommand = new RelayCommand(_ => DeleteSelected(), _ => SelectedBlock is not null);
         NewProjectCommand = new RelayCommand(_ => NewProject());
         ToggleSimulationCommand = new RelayCommand(_ => ToggleSimulation());
+        AddTagCommand = new RelayCommand(AddTag);
+        DeleteSelectedTagCommand = new RelayCommand(DeleteSelectedTag, _ => SelectedTag is not null);
         _simulationTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(50) };
         _simulationTimer.Tick += (_, _) => RunSimulation(ElapsedSinceLastScan());
         Blocks.CollectionChanged += OnBlocksChanged;
@@ -500,7 +636,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
         {
             Name = ProjectName,
             Blocks = Blocks.ToList(),
-            Connections = Connections.ToList()
+            Connections = Connections.ToList(),
+            Tags = Tags.ToList()
         };
         var inputs = DigitalInputs.ToDictionary(item => item.BlockId, item => item.IsOn);
         var realInputs = RealInputs.ToDictionary(item => item.BlockId, item => item.Value);
@@ -579,6 +716,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
         StopSimulation();
         Blocks.Clear();
         Connections.Clear();
+        Tags.Clear();
+        SelectedTag = null;
         DigitalInputs.Clear();
         RealInputs.Clear();
         IntegerInputs.Clear();
@@ -595,7 +734,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
     public async Task SaveProjectAsync(string path, CancellationToken cancellationToken = default)
     {
-        if (!string.IsNullOrEmpty(TimerPresetValidationMessage) ||
+        if (!string.IsNullOrEmpty(TagValidationMessage) ||
+            !string.IsNullOrEmpty(TimerPresetValidationMessage) ||
             !string.IsNullOrEmpty(CounterPresetValidationMessage) ||
             !string.IsNullOrEmpty(NumericValueValidationMessage) ||
             !string.IsNullOrEmpty(IntegerValueValidationMessage) ||
@@ -625,6 +765,9 @@ public sealed class MainViewModel : INotifyPropertyChanged
         foreach (var block in project.Blocks) Blocks.Add(block);
         Connections.Clear();
         foreach (var connection in project.Connections) Connections.Add(connection);
+        Tags.Clear();
+        foreach (var tag in project.Tags ?? []) Tags.Add(tag);
+        SelectedTag = Tags.FirstOrDefault();
         SynchronizeDigitalInputs();
         SynchronizeNumericInputs();
         SimulationValues = new Dictionary<(Guid, string), bool>();
