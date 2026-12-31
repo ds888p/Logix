@@ -229,6 +229,120 @@ public sealed class SimulationEngineTests
     }
 
     [Fact]
+    public void Integer_constants_support_arithmetic_and_integer_output()
+    {
+        var first = new BlockNode { Kind = BlockKind.IntegerConstant, IntegerValue = 9000000000 };
+        var second = new BlockNode { Kind = BlockKind.IntegerConstant, IntegerValue = 125 };
+        var add = NewBlock(BlockKind.IntegerAdd);
+        var subtract = NewBlock(BlockKind.IntegerSubtract);
+        var output = NewBlock(BlockKind.IntegerOutput);
+        var project = Project(
+            [first, second, add, subtract, output],
+            [
+                Connect(first, "out", add, "in1"),
+                Connect(second, "out", add, "in2"),
+                Connect(add, "out", subtract, "in1"),
+                Connect(second, "out", subtract, "in2"),
+                Connect(subtract, "out", output, "in")
+            ]);
+
+        var result = _engine.Execute(project);
+
+        Assert.True(result.Succeeded);
+        Assert.Equal(9000000125, result.IntegerValues[(add.Id, "out")]);
+        Assert.Equal(9000000000, result.IntegerOutputValues[output.Id]);
+    }
+
+    [Fact]
+    public void Integer_arithmetic_supports_multiply_and_divide()
+    {
+        var first = new BlockNode { Kind = BlockKind.IntegerConstant, IntegerValue = 12 };
+        var second = new BlockNode { Kind = BlockKind.IntegerConstant, IntegerValue = 4 };
+        var multiply = NewBlock(BlockKind.IntegerMultiply);
+        var divide = NewBlock(BlockKind.IntegerDivide);
+        var output = NewBlock(BlockKind.IntegerOutput);
+        var project = Project(
+            [first, second, multiply, divide, output],
+            [
+                Connect(first, "out", multiply, "in1"),
+                Connect(second, "out", multiply, "in2"),
+                Connect(multiply, "out", divide, "in1"),
+                Connect(second, "out", divide, "in2"),
+                Connect(divide, "out", output, "in")
+            ]);
+
+        var result = _engine.Execute(project);
+
+        Assert.True(result.Succeeded);
+        Assert.Equal(48, result.IntegerValues[(multiply.Id, "out")]);
+        Assert.Equal(12, result.IntegerOutputValues[output.Id]);
+    }
+
+    [Theory]
+    [InlineData(BlockKind.IntegerGreaterThan, 8L, 5L, true)]
+    [InlineData(BlockKind.IntegerGreaterOrEqual, 5L, 5L, true)]
+    [InlineData(BlockKind.IntegerLessThan, 2L, 5L, true)]
+    [InlineData(BlockKind.IntegerLessOrEqual, 5L, 5L, true)]
+    [InlineData(BlockKind.IntegerEqual, 5L, 5L, true)]
+    [InlineData(BlockKind.IntegerNotEqual, 8L, 5L, true)]
+    public void Integer_comparisons_produce_boolean_signals(
+        BlockKind kind, long leftValue, long rightValue, bool expected)
+    {
+        var left = new BlockNode { Kind = BlockKind.IntegerConstant, IntegerValue = leftValue };
+        var right = new BlockNode { Kind = BlockKind.IntegerConstant, IntegerValue = rightValue };
+        var comparison = NewBlock(kind);
+        var output = NewBlock(BlockKind.Output);
+        var project = Project(
+            [left, right, comparison, output],
+            [
+                Connect(left, "out", comparison, "in1"),
+                Connect(right, "out", comparison, "in2"),
+                Connect(comparison, "out", output, "in")
+            ]);
+
+        var result = _engine.Execute(project);
+
+        Assert.True(result.Succeeded);
+        Assert.Equal(expected, result.OutputValues[output.Id]);
+    }
+
+    [Fact]
+    public void Integer_division_by_zero_is_reported()
+    {
+        var numerator = new BlockNode { Kind = BlockKind.IntegerConstant, IntegerValue = 10 };
+        var denominator = new BlockNode { Kind = BlockKind.IntegerConstant, IntegerValue = 0 };
+        var divide = NewBlock(BlockKind.IntegerDivide);
+        var project = Project(
+            [numerator, denominator, divide],
+            [
+                Connect(numerator, "out", divide, "in1"),
+                Connect(denominator, "out", divide, "in2")
+            ]);
+
+        var result = _engine.Execute(project);
+
+        Assert.False(result.Succeeded);
+        Assert.Contains(result.Errors, error => error.StartsWith("INT002:"));
+    }
+
+    [Fact]
+    public void Integer_overflow_is_reported()
+    {
+        var first = new BlockNode { Kind = BlockKind.IntegerConstant, IntegerValue = long.MaxValue };
+        var second = new BlockNode { Kind = BlockKind.IntegerConstant, IntegerValue = 1 };
+        var add = NewBlock(BlockKind.IntegerAdd);
+        var result = _engine.Execute(Project(
+            [first, second, add],
+            [
+                Connect(first, "out", add, "in1"),
+                Connect(second, "out", add, "in2")
+            ]));
+
+        Assert.False(result.Succeeded);
+        Assert.Contains(result.Errors, error => error.StartsWith("INT003:"));
+    }
+
+    [Fact]
     public void Missing_digital_input_defaults_to_false()
     {
         var input = NewBlock(BlockKind.Input);
