@@ -618,7 +618,17 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
     private void OnConnectionsChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
+        PruneUnusedJunctions();
         if (IsSimulationRunning) RunSimulation(ElapsedSinceLastScan());
+    }
+
+    private void PruneUnusedJunctions()
+    {
+        var referenced = Connections
+            .SelectMany(connection => connection.JunctionIds ?? [])
+            .ToHashSet();
+        foreach (var junction in Junctions.Where(junction => !referenced.Contains(junction.Id)).ToArray())
+            Junctions.Remove(junction);
     }
 
     private void SynchronizeDigitalInputs()
