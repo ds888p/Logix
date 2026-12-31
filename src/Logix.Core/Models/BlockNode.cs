@@ -21,4 +21,7 @@ public sealed class BlockNode
 
     /// <summary>CTU preset count. Ignored by other block kinds.</summary>
     public int PresetCount { get; set; } = 1;
+
+    /// <summary>Configured value for RealConstant blocks. Ignored by other kinds.</summary>
+    public double NumericValue { get; set; }
 }
