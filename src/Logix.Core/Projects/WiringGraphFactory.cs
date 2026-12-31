@@ -48,7 +48,7 @@ public static class WiringGraphFactory
             graph.Nodes.Add(new WireNode
             {
                 Id = id,
-                Kind = WireNodeKind.Junction,
+                Kind = legacy.IsConnectionPoint ? WireNodeKind.Junction : WireNodeKind.Bend,
                 X = legacy.X,
                 Y = legacy.Y
             });
