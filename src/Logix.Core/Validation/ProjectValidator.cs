@@ -135,7 +135,7 @@ public sealed class ProjectValidator
                     issues.Add(new(ValidationSeverity.Error, "WIR005",
                         $"Duplicate wiring node ID '{node.Id}'."));
 
-                if (node.Kind == WireNodeKind.Junction &&
+                if (node.Kind is WireNodeKind.Junction or WireNodeKind.Bend &&
                     (!double.IsFinite(node.X) || !double.IsFinite(node.Y)))
                     issues.Add(new(ValidationSeverity.Error, "WIR006",
                         $"Wiring junction '{node.Id}' has invalid coordinates."));
