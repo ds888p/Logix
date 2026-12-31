@@ -134,6 +134,32 @@
                     <TextBlock Text="Type" Foreground="{StaticResource SecondaryText}" />
                     <TextBlock Text="{Binding SelectedBlock.Kind, TargetNullValue=—}" Margin="0,5,0,14" />
 
+                    <StackPanel Margin="0,0,0,14">
+                        <StackPanel.Style>
+                            <Style TargetType="StackPanel">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsTimerSelected}" Value="True">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </StackPanel.Style>
+                        <TextBlock Text="TON preset" Foreground="{StaticResource SecondaryText}" />
+                        <DockPanel Margin="0,5,0,0">
+                            <TextBlock Text="ms" DockPanel.Dock="Right"
+                                       VerticalAlignment="Center"
+                                       Foreground="{StaticResource SecondaryText}"
+                                       Margin="8,0,0,0" />
+                            <TextBox Text="{Binding TimerPresetText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                     MinWidth="80" />
+                        </DockPanel>
+                        <TextBlock Text="{Binding TimerPresetValidationMessage}"
+                                   Foreground="#E6A15A"
+                                   TextWrapping="Wrap"
+                                   Margin="0,5,0,0" />
+                    </StackPanel>
+
                     <TextBlock Text="Position" Foreground="{StaticResource SecondaryText}" />
                     <TextBlock Margin="0,5,0,14">
                         <Run Text="X: " />
