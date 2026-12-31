@@ -50,6 +50,7 @@ public sealed class ProjectFileService
 
         project.Blocks ??= [];
         project.Connections ??= [];
+        project.Tags ??= [];
 
         return project;
     }
