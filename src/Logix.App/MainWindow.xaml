@@ -72,6 +72,8 @@
                             <Button Content="＋  Counter" Command="{Binding AddBlockCommand}" CommandParameter="Counter" HorizontalContentAlignment="Left" />
 
                             <TextBlock Text="Numeric" FontWeight="SemiBold" Margin="4,16,4,5" />
+                            <Button Content="＋  Real Input" Command="{Binding AddBlockCommand}" CommandParameter="RealInput" HorizontalContentAlignment="Left" />
+                            <Button Content="＋  Integer Input" Command="{Binding AddBlockCommand}" CommandParameter="IntegerInput" HorizontalContentAlignment="Left" />
                             <Button Content="＋  Integer Constant" Command="{Binding AddBlockCommand}" CommandParameter="IntegerConstant" HorizontalContentAlignment="Left" />
                             <Button Content="＋  Integer Output" Command="{Binding AddBlockCommand}" CommandParameter="IntegerOutput" HorizontalContentAlignment="Left" />
                             <Button Content="＋  IADD" Command="{Binding AddBlockCommand}" CommandParameter="IntegerAdd" HorizontalContentAlignment="Left" />
@@ -153,6 +155,30 @@
                             <DataTemplate>
                                 <CheckBox Content="{Binding Name}" IsChecked="{Binding IsOn, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                           Margin="3,4" Foreground="{StaticResource PrimaryText}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Text="Real inputs" FontWeight="SemiBold" Margin="3,8,3,5" />
+                    <ItemsControl ItemsSource="{Binding RealInputs}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Margin="3,3">
+                                    <TextBlock Text="{Binding Name}" Foreground="{StaticResource PrimaryText}" />
+                                    <TextBox Text="{Binding ValueText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                    <TextBlock Text="{Binding ValidationMessage}" Foreground="#E6A15A" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Text="Integer inputs" FontWeight="SemiBold" Margin="3,8,3,5" />
+                    <ItemsControl ItemsSource="{Binding IntegerInputs}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Margin="3,3">
+                                    <TextBlock Text="{Binding Name}" Foreground="{StaticResource PrimaryText}" />
+                                    <TextBox Text="{Binding ValueText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                    <TextBlock Text="{Binding ValidationMessage}" Foreground="#E6A15A" TextWrapping="Wrap" />
+                                </StackPanel>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
