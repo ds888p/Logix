@@ -46,6 +46,38 @@ public static class BlockDefinitionCatalog
                 Port("cu", "CU", BlockPortDirection.Input, BlockDataType.Boolean),
                 Port("r", "R", BlockPortDirection.Input, BlockDataType.Boolean),
                 Port("out", "Q", BlockPortDirection.Output, BlockDataType.Boolean)
+            ]),
+            [BlockKind.RealConstant] = new(BlockKind.RealConstant, "Real Constant",
+            [
+                Port("out", "OUT", BlockPortDirection.Output, BlockDataType.Real)
+            ]),
+            [BlockKind.RealOutput] = new(BlockKind.RealOutput, "Real Output",
+            [
+                Port("in", "IN", BlockPortDirection.Input, BlockDataType.Real)
+            ]),
+            [BlockKind.Add] = new(BlockKind.Add, "ADD",
+            [
+                Port("in1", "IN 1", BlockPortDirection.Input, BlockDataType.Real),
+                Port("in2", "IN 2", BlockPortDirection.Input, BlockDataType.Real),
+                Port("out", "OUT", BlockPortDirection.Output, BlockDataType.Real)
+            ]),
+            [BlockKind.Subtract] = new(BlockKind.Subtract, "SUB",
+            [
+                Port("in1", "IN 1", BlockPortDirection.Input, BlockDataType.Real),
+                Port("in2", "IN 2", BlockPortDirection.Input, BlockDataType.Real),
+                Port("out", "OUT", BlockPortDirection.Output, BlockDataType.Real)
+            ]),
+            [BlockKind.Multiply] = new(BlockKind.Multiply, "MUL",
+            [
+                Port("in1", "IN 1", BlockPortDirection.Input, BlockDataType.Real),
+                Port("in2", "IN 2", BlockPortDirection.Input, BlockDataType.Real),
+                Port("out", "OUT", BlockPortDirection.Output, BlockDataType.Real)
+            ]),
+            [BlockKind.Divide] = new(BlockKind.Divide, "DIV",
+            [
+                Port("in1", "IN 1", BlockPortDirection.Input, BlockDataType.Real),
+                Port("in2", "IN 2", BlockPortDirection.Input, BlockDataType.Real),
+                Port("out", "OUT", BlockPortDirection.Output, BlockDataType.Real)
             ])
         };
 
