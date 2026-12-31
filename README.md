@@ -34,12 +34,14 @@ src/
   Logix.Core/         Domain models, block definitions, validation and project files
   Logix.BlockEditor/  Custom visual block editing surface
   Logix.Simulator/    Offline Boolean simulation engine
+tests/
+  Logix.Tests/        Automated domain and simulator tests
 ```
 
 Planned modules, to be introduced when their first implementation is ready:
 
 - `Logix.Protocol`: controller communication and binary program format.
-- Test projects for core, editor behavior, and simulation.
+- Additional test coverage for editor behavior and hardware protocol.
 
 ## Current capabilities
 
@@ -71,6 +73,7 @@ Build and run:
 ```powershell
 dotnet restore Logix.sln
 dotnet build Logix.sln
+dotnet test Logix.sln
 dotnet run --project src/Logix.App/Logix.App.csproj
 ```
 
