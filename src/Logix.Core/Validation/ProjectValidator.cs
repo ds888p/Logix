@@ -38,6 +38,29 @@ public sealed class ProjectValidator
                     "Real constant must be a finite number.", block.Id));
         }
 
+        var tagNames = new Dictionary<string, BlockNode>(StringComparer.OrdinalIgnoreCase);
+        foreach (var block in project.Blocks.Where(IsPhysicalIoBlock))
+        {
+            if (string.IsNullOrWhiteSpace(block.TagName))
+                continue;
+
+            var tagName = block.TagName.Trim();
+            if (!IsValidTagName(tagName))
+            {
+                issues.Add(new(ValidationSeverity.Error, "TAG001",
+                    $"Tag name '{block.TagName}' is invalid. Use a letter or underscore first, followed by letters, digits or underscores.",
+                    block.Id));
+                continue;
+            }
+
+            if (tagNames.TryGetValue(tagName, out var existing))
+                issues.Add(new(ValidationSeverity.Error, "TAG002",
+                    $"Tag name '{tagName}' is already used by block '{existing.Name}'.",
+                    block.Id));
+            else
+                tagNames.Add(tagName, block);
+        }
+
         var connectedInputs = new HashSet<(Guid BlockId, string PortId)>();
         var duplicateConnections = new HashSet<(Guid Source, string SourcePort, Guid Target, string TargetPort)>();
 
@@ -111,5 +134,18 @@ public sealed class ProjectValidator
         }
 
         return issues;
+    }
+
+    private static bool IsPhysicalIoBlock(BlockNode block) => block.Kind is
+        BlockKind.Input or BlockKind.Output or BlockKind.RealInput or
+        BlockKind.RealOutput or BlockKind.IntegerInput or BlockKind.IntegerOutput;
+
+    private static bool IsValidTagName(string name)
+    {
+        if (name.Length == 0 || !(char.IsLetter(name[0]) || name[0] == '_'))
+            return false;
+
+        return name.Skip(1).All(character =>
+            char.IsLetterOrDigit(character) || character == '_');
     }
 }
