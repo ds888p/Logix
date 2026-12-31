@@ -51,7 +51,10 @@ Planned modules, to be introduced when their first implementation is ready:
 - Share a central block/port definition catalog between the editor and domain layer.
 - Validate block references, port directions, data types, duplicate connections and single-driver inputs.
 - Simulate combinational Boolean Input, AND, OR, NOT and Output blocks without hardware.
-- Detect combinational cycles before executing a simulation.
+- Start and stop live simulation from the desktop workspace.
+- Toggle digital input blocks while simulation is running and immediately recompute the circuit.
+- Display HIGH/LOW states on blocks and highlight energized connections.
+- Detect invalid connections and combinational cycles before executing a simulation.
 
 Timers and counters are present in the block catalog but are not yet simulated. Their scan-cycle and state-retention semantics will be implemented separately.
 
