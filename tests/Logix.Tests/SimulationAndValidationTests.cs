@@ -173,6 +173,61 @@ public sealed class SimulationEngineTests
         Assert.Contains(result.Errors, error => error.StartsWith("NUM002:"));
     }
 
+    [Theory]
+    [InlineData(BlockKind.GreaterThan, 7d, 3d, true)]
+    [InlineData(BlockKind.GreaterOrEqual, 3d, 3d, true)]
+    [InlineData(BlockKind.LessThan, 2d, 3d, true)]
+    [InlineData(BlockKind.LessOrEqual, 3d, 3d, true)]
+    [InlineData(BlockKind.Equal, 3d, 3d, true)]
+    [InlineData(BlockKind.NotEqual, 7d, 3d, true)]
+    [InlineData(BlockKind.GreaterThan, 2d, 3d, false)]
+    public void Numeric_comparisons_produce_boolean_values(
+        BlockKind comparisonKind, double leftValue, double rightValue, bool expected)
+    {
+        var left = new BlockNode { Kind = BlockKind.RealConstant, NumericValue = leftValue };
+        var right = new BlockNode { Kind = BlockKind.RealConstant, NumericValue = rightValue };
+        var comparison = NewBlock(comparisonKind);
+        var output = NewBlock(BlockKind.Output);
+        var project = Project(
+            [left, right, comparison, output],
+            [
+                Connect(left, "out", comparison, "in1"),
+                Connect(right, "out", comparison, "in2"),
+                Connect(comparison, "out", output, "in")
+            ]);
+
+        var result = _engine.Execute(project);
+
+        Assert.True(result.Succeeded);
+        Assert.Equal(expected, result.Values[(comparison.Id, "out")]);
+        Assert.Equal(expected, result.OutputValues[output.Id]);
+    }
+
+    [Fact]
+    public void Numeric_comparison_can_feed_boolean_logic()
+    {
+        var left = new BlockNode { Kind = BlockKind.RealConstant, NumericValue = 8 };
+        var right = new BlockNode { Kind = BlockKind.RealConstant, NumericValue = 5 };
+        var comparison = NewBlock(BlockKind.GreaterThan);
+        var enabled = NewBlock(BlockKind.Input);
+        var and = NewBlock(BlockKind.And);
+        var output = NewBlock(BlockKind.Output);
+        var project = Project(
+            [left, right, comparison, enabled, and, output],
+            [
+                Connect(left, "out", comparison, "in1"),
+                Connect(right, "out", comparison, "in2"),
+                Connect(comparison, "out", and, "in1"),
+                Connect(enabled, "out", and, "in2"),
+                Connect(and, "out", output, "in")
+            ]);
+
+        var result = _engine.Execute(project, new Dictionary<Guid, bool> { [enabled.Id] = true });
+
+        Assert.True(result.Succeeded);
+        Assert.True(result.OutputValues[output.Id]);
+    }
+
     [Fact]
     public void Missing_digital_input_defaults_to_false()
     {
