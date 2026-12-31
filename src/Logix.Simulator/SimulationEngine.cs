@@ -56,6 +56,53 @@ public sealed class SimulationEngine
         var values = new Dictionary<(Guid BlockId, string PortId), bool>();
         var outputValues = new Dictionary<Guid, bool>();
         var counterValues = new Dictionary<Guid, long>();
+        var numericValues = new Dictionary<(Guid BlockId, string PortId), double>();
+        var numericOutputValues = new Dictionary<Guid, double>();
+
+        // Evaluate the independent Real data-flow graph before stateful Boolean
+        // blocks. A numeric runtime error therefore cannot partially mutate TON/CTU state.
+        foreach (var blockId in orderResult.Order!)
+        {
+            var block = blocks[blockId];
+            double ReadNumericInput(string portId)
+            {
+                var connection = project.Connections.FirstOrDefault(item =>
+                    item.TargetBlockId == block.Id && item.TargetPort == portId);
+                return connection is not null &&
+                       numericValues.TryGetValue((connection.SourceBlockId, connection.SourcePort), out var value)
+                    ? value
+                    : 0d;
+            }
+
+            double? numericOutput = block.Kind switch
+            {
+                BlockKind.RealConstant => block.NumericValue,
+                BlockKind.Add => ReadNumericInput("in1") + ReadNumericInput("in2"),
+                BlockKind.Subtract => ReadNumericInput("in1") - ReadNumericInput("in2"),
+                BlockKind.Multiply => ReadNumericInput("in1") * ReadNumericInput("in2"),
+                BlockKind.Divide => ReadNumericInput("in2") == 0d
+                    ? null
+                    : ReadNumericInput("in1") / ReadNumericInput("in2"),
+                _ => null
+            };
+
+            if (block.Kind == BlockKind.Divide && numericOutput is null)
+                return Failed(["NUM002: Division by zero."]);
+
+            if (numericOutput is { } value)
+            {
+                if (!double.IsFinite(value))
+                    return Failed(["NUM003: Numeric operation produced a non-finite result."]);
+                numericValues[(block.Id, "out")] = value;
+            }
+
+            if (block.Kind == BlockKind.RealOutput)
+            {
+                var input = ReadNumericInput("in");
+                numericOutputValues[block.Id] = input;
+                numericValues[(block.Id, "in")] = input;
+            }
+        }
 
         foreach (var blockId in orderResult.Order!)
         {
@@ -69,6 +116,10 @@ public sealed class SimulationEngine
                        values.TryGetValue((connection.SourceBlockId, connection.SourcePort), out var value) &&
                        value;
             }
+
+            if (block.Kind is BlockKind.RealConstant or BlockKind.RealOutput or
+                BlockKind.Add or BlockKind.Subtract or BlockKind.Multiply or BlockKind.Divide)
+                continue;
 
             bool output;
             switch (block.Kind)
@@ -155,7 +206,8 @@ public sealed class SimulationEngine
             values[(block.Id, "out")] = output;
         }
 
-        return new SimulationResult(values, outputValues, errors, counterValues);
+        return new SimulationResult(values, outputValues, errors, counterValues,
+            numericValues, numericOutputValues);
     }
 
     private static SimulationResult Failed(IEnumerable<string> errors) =>
