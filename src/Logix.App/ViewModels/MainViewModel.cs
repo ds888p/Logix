@@ -154,12 +154,12 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private void OnBlocksChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
         SynchronizeDigitalInputs();
-        if (IsSimulationRunning) RunSimulation();
+        if (IsSimulationRunning) RunSimulation(ElapsedSinceLastScan());
     }
 
     private void OnConnectionsChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
-        if (IsSimulationRunning) RunSimulation();
+        if (IsSimulationRunning) RunSimulation(ElapsedSinceLastScan());
     }
 
     private void SynchronizeDigitalInputs()
@@ -177,7 +177,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
     private void OnDigitalInputChanged()
     {
-        if (IsSimulationRunning) RunSimulation();
+        if (IsSimulationRunning) RunSimulation(ElapsedSinceLastScan());
     }
 
     private void ToggleSimulation()
