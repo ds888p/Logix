@@ -75,6 +75,20 @@ public sealed class BlockCanvas : FrameworkElement
             typeof(BlockCanvas),
             new FrameworkPropertyMetadata(null, OnSimulationValuesChanged));
 
+    public static readonly DependencyProperty NumericValuesProperty =
+        DependencyProperty.Register(
+            nameof(NumericValues),
+            typeof(IReadOnlyDictionary<(Guid BlockId, string PortId), double>),
+            typeof(BlockCanvas),
+            new FrameworkPropertyMetadata(null, OnSimulationValuesChanged));
+
+    public static readonly DependencyProperty NumericOutputValuesProperty =
+        DependencyProperty.Register(
+            nameof(NumericOutputValues),
+            typeof(IReadOnlyDictionary<Guid, double>),
+            typeof(BlockCanvas),
+            new FrameworkPropertyMetadata(null, OnSimulationValuesChanged));
+
 
     public IReadOnlyDictionary<(Guid BlockId, string PortId), bool>? SimulationValues
     {
@@ -86,6 +100,18 @@ public sealed class BlockCanvas : FrameworkElement
     {
         get => (IReadOnlyDictionary<Guid, long>?)GetValue(CounterValuesProperty);
         set => SetValue(CounterValuesProperty, value);
+    }
+
+    public IReadOnlyDictionary<(Guid BlockId, string PortId), double>? NumericValues
+    {
+        get => (IReadOnlyDictionary<(Guid BlockId, string PortId), double>?)GetValue(NumericValuesProperty);
+        set => SetValue(NumericValuesProperty, value);
+    }
+
+    public IReadOnlyDictionary<Guid, double>? NumericOutputValues
+    {
+        get => (IReadOnlyDictionary<Guid, double>?)GetValue(NumericOutputValuesProperty);
+        set => SetValue(NumericOutputValuesProperty, value);
     }
 
     public static readonly DependencyProperty SelectedBlockProperty =
@@ -235,7 +261,21 @@ public sealed class BlockCanvas : FrameworkElement
         DrawText(dc, block.Name, 12, TextBrush, new Point(block.X + 12, block.Y + 7));
         DrawText(dc, block.Kind.ToString(), 11, MutedTextBrush, new Point(block.X + 12, block.Y + 47));
 
-        if (block.Kind == BlockKind.Counter && CounterValues is not null &&
+        if (block.Kind == BlockKind.RealOutput && NumericOutputValues is not null &&
+            NumericOutputValues.TryGetValue(block.Id, out var realOutput))
+        {
+            DrawText(dc, realOutput.ToString("G6", CultureInfo.InvariantCulture), 10,
+                ActiveSignalBrush, new Point(block.X + 12, block.Y + 69));
+        }
+        else if (block.Kind is BlockKind.RealConstant or BlockKind.Add or BlockKind.Subtract or
+                 BlockKind.Multiply or BlockKind.Divide &&
+                 NumericValues is not null &&
+                 NumericValues.TryGetValue((block.Id, "out"), out var numericValue))
+        {
+            DrawText(dc, numericValue.ToString("G6", CultureInfo.InvariantCulture), 10,
+                ActiveSignalBrush, new Point(block.X + 12, block.Y + 69));
+        }
+        else if (block.Kind == BlockKind.Counter && CounterValues is not null &&
             CounterValues.TryGetValue(block.Id, out var count))
         {
             DrawText(dc, $"COUNT {count}", 9, ActiveSignalBrush,
