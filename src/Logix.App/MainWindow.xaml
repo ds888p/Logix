@@ -82,56 +82,99 @@
                                Margin="4,4,4,14" />
                     <ScrollViewer VerticalScrollBarVisibility="Auto">
                         <StackPanel>
-                            <TextBlock Text="Digital" FontWeight="SemiBold" Margin="4,8,4,5" />
-                            <Button Content="＋  Digital Input" Command="{Binding AddBlockCommand}" CommandParameter="Input" HorizontalContentAlignment="Left" />
-                            <Button Content="＋  Digital Output" Command="{Binding AddBlockCommand}" CommandParameter="Output" HorizontalContentAlignment="Left" />
-
-                            <TextBlock Text="Logic" FontWeight="SemiBold" Margin="4,16,4,5" />
-                            <Button Content="＋  AND" Command="{Binding AddBlockCommand}" CommandParameter="And" HorizontalContentAlignment="Left" />
-                            <Button Content="＋  OR" Command="{Binding AddBlockCommand}" CommandParameter="Or" HorizontalContentAlignment="Left" />
-                            <Button Content="＋  NOT" Command="{Binding AddBlockCommand}" CommandParameter="Not" HorizontalContentAlignment="Left" />
-
-                            <TextBlock Text="Timing" FontWeight="SemiBold" Margin="4,16,4,5" />
-                            <Button Content="＋  On-delay Timer" Command="{Binding AddBlockCommand}" CommandParameter="TimerOnDelay" HorizontalContentAlignment="Left" />
-                            <Button Content="＋  Counter" Command="{Binding AddBlockCommand}" CommandParameter="Counter" HorizontalContentAlignment="Left" />
-
-                            <TextBlock Text="Numeric" FontWeight="SemiBold" Margin="4,16,4,5" />
-                            <Button Content="＋  Real Input" Command="{Binding AddBlockCommand}" CommandParameter="RealInput" HorizontalContentAlignment="Left" />
-                            <Button Content="＋  Integer Input" Command="{Binding AddBlockCommand}" CommandParameter="IntegerInput" HorizontalContentAlignment="Left" />
-                            <Button Content="＋  Integer Constant" Command="{Binding AddBlockCommand}" CommandParameter="IntegerConstant" HorizontalContentAlignment="Left" />
-                            <Button Content="＋  Integer Output" Command="{Binding AddBlockCommand}" CommandParameter="IntegerOutput" HorizontalContentAlignment="Left" />
-                            <Button Content="＋  IADD" Command="{Binding AddBlockCommand}" CommandParameter="IntegerAdd" HorizontalContentAlignment="Left" />
-                            <Button Content="＋  ISUB" Command="{Binding AddBlockCommand}" CommandParameter="IntegerSubtract" HorizontalContentAlignment="Left" />
-                            <Button Content="＋  IMUL" Command="{Binding AddBlockCommand}" CommandParameter="IntegerMultiply" HorizontalContentAlignment="Left" />
-                            <Button Content="＋  IDIV" Command="{Binding AddBlockCommand}" CommandParameter="IntegerDivide" HorizontalContentAlignment="Left" />
-                            <Button Content="＋  Real Constant" Command="{Binding AddBlockCommand}" CommandParameter="RealConstant" HorizontalContentAlignment="Left" />
-                            <Button Content="＋  Real Output" Command="{Binding AddBlockCommand}" CommandParameter="RealOutput" HorizontalContentAlignment="Left" />
-                            <Button Content="＋  ADD" Command="{Binding AddBlockCommand}" CommandParameter="Add" HorizontalContentAlignment="Left" />
-                            <Button Content="＋  SUB" Command="{Binding AddBlockCommand}" CommandParameter="Subtract" HorizontalContentAlignment="Left" />
-                            <Button Content="＋  MUL" Command="{Binding AddBlockCommand}" CommandParameter="Multiply" HorizontalContentAlignment="Left" />
-                            <Button Content="＋  DIV" Command="{Binding AddBlockCommand}" CommandParameter="Divide" HorizontalContentAlignment="Left" />
-                            <TextBlock Text="Project tags" FontWeight="SemiBold" Margin="4,16,4,5" />
-                            <Button Content="＋  Read BOOL tag" Command="{Binding AddBlockCommand}" CommandParameter="BooleanTagRead" HorizontalContentAlignment="Left" />
-                            <Button Content="＋  Write BOOL tag" Command="{Binding AddBlockCommand}" CommandParameter="BooleanTagWrite" HorizontalContentAlignment="Left" />
-                            <Button Content="＋  Read INT tag" Command="{Binding AddBlockCommand}" CommandParameter="IntegerTagRead" HorizontalContentAlignment="Left" />
-                            <Button Content="＋  Write INT tag" Command="{Binding AddBlockCommand}" CommandParameter="IntegerTagWrite" HorizontalContentAlignment="Left" />
-                            <Button Content="＋  Read REAL tag" Command="{Binding AddBlockCommand}" CommandParameter="RealTagRead" HorizontalContentAlignment="Left" />
-                            <Button Content="＋  Write REAL tag" Command="{Binding AddBlockCommand}" CommandParameter="RealTagWrite" HorizontalContentAlignment="Left" />
-
-                            <TextBlock Text="Comparisons" FontWeight="SemiBold" Margin="4,16,4,5" />
-                            <Button Content="＋  Greater than (&gt;)" Command="{Binding AddBlockCommand}" CommandParameter="GreaterThan" HorizontalContentAlignment="Left" />
-                            <Button Content="＋  Greater or equal (&gt;=)" Command="{Binding AddBlockCommand}" CommandParameter="GreaterOrEqual" HorizontalContentAlignment="Left" />
-                            <Button Content="＋  Less than (&lt;)" Command="{Binding AddBlockCommand}" CommandParameter="LessThan" HorizontalContentAlignment="Left" />
-                            <Button Content="＋  Less or equal (&lt;=)" Command="{Binding AddBlockCommand}" CommandParameter="LessOrEqual" HorizontalContentAlignment="Left" />
-                            <Button Content="＋  Equal (=)" Command="{Binding AddBlockCommand}" CommandParameter="Equal" HorizontalContentAlignment="Left" />
-                            <Button Content="＋  Not equal (&lt;&gt;)" Command="{Binding AddBlockCommand}" CommandParameter="NotEqual" HorizontalContentAlignment="Left" />
-                            <TextBlock Text="Integer comparisons" FontWeight="SemiBold" Margin="4,16,4,5" />
-                            <Button Content="＋  Integer greater than" Command="{Binding AddBlockCommand}" CommandParameter="IntegerGreaterThan" HorizontalContentAlignment="Left" />
-                            <Button Content="＋  Integer greater or equal" Command="{Binding AddBlockCommand}" CommandParameter="IntegerGreaterOrEqual" HorizontalContentAlignment="Left" />
-                            <Button Content="＋  Integer less than" Command="{Binding AddBlockCommand}" CommandParameter="IntegerLessThan" HorizontalContentAlignment="Left" />
-                            <Button Content="＋  Integer less or equal" Command="{Binding AddBlockCommand}" CommandParameter="IntegerLessOrEqual" HorizontalContentAlignment="Left" />
-                            <Button Content="＋  Integer equal" Command="{Binding AddBlockCommand}" CommandParameter="IntegerEqual" HorizontalContentAlignment="Left" />
-                            <Button Content="＋  Integer not equal" Command="{Binding AddBlockCommand}" CommandParameter="IntegerNotEqual" HorizontalContentAlignment="Left" />
+                            <TextBox x:Name="BlockSearchBox" ToolTip="Search blocks by name or instruction" 
+                                     Margin="2,0,2,10" Padding="8,7" FontSize="12"
+                                     TextChanged="BlockSearch_TextChanged" />
+                            <TextBlock Text="Search blocks by name or category" FontSize="10"
+                                       Foreground="{StaticResource SecondaryText}" Margin="4,0,4,8" />
+                            <Expander Header="Digital" IsExpanded="True"
+                                      Foreground="{StaticResource PrimaryText}" Background="#202B37"
+                                      BorderBrush="{StaticResource PanelBorder}" BorderThickness="0,0,0,1"
+                                      Padding="5,3" Margin="0,2" Tag="Digital">
+                                <StackPanel Margin="4,5,4,8">
+                                    <Button Content="＋  Digital Input" Command="{Binding AddBlockCommand}" CommandParameter="Input" HorizontalContentAlignment="Left" />
+                                    <Button Content="＋  Digital Output" Command="{Binding AddBlockCommand}" CommandParameter="Output" HorizontalContentAlignment="Left" />
+                                </StackPanel>
+                            </Expander>
+                            <Expander Header="Logic" IsExpanded="False"
+                                      Foreground="{StaticResource PrimaryText}" Background="#202B37"
+                                      BorderBrush="{StaticResource PanelBorder}" BorderThickness="0,0,0,1"
+                                      Padding="5,3" Margin="0,2" Tag="Logic">
+                                <StackPanel Margin="4,5,4,8">
+                                    <Button Content="＋  AND" Command="{Binding AddBlockCommand}" CommandParameter="And" HorizontalContentAlignment="Left" />
+                                    <Button Content="＋  OR" Command="{Binding AddBlockCommand}" CommandParameter="Or" HorizontalContentAlignment="Left" />
+                                    <Button Content="＋  NOT" Command="{Binding AddBlockCommand}" CommandParameter="Not" HorizontalContentAlignment="Left" />
+                                </StackPanel>
+                            </Expander>
+                            <Expander Header="Timing" IsExpanded="False"
+                                      Foreground="{StaticResource PrimaryText}" Background="#202B37"
+                                      BorderBrush="{StaticResource PanelBorder}" BorderThickness="0,0,0,1"
+                                      Padding="5,3" Margin="0,2" Tag="Timing">
+                                <StackPanel Margin="4,5,4,8">
+                                    <Button Content="＋  On-delay Timer" Command="{Binding AddBlockCommand}" CommandParameter="TimerOnDelay" HorizontalContentAlignment="Left" />
+                                    <Button Content="＋  Counter" Command="{Binding AddBlockCommand}" CommandParameter="Counter" HorizontalContentAlignment="Left" />
+                                </StackPanel>
+                            </Expander>
+                            <Expander Header="Numeric" IsExpanded="False"
+                                      Foreground="{StaticResource PrimaryText}" Background="#202B37"
+                                      BorderBrush="{StaticResource PanelBorder}" BorderThickness="0,0,0,1"
+                                      Padding="5,3" Margin="0,2" Tag="Numeric">
+                                <StackPanel Margin="4,5,4,8">
+                                    <Button Content="＋  Real Input" Command="{Binding AddBlockCommand}" CommandParameter="RealInput" HorizontalContentAlignment="Left" />
+                                    <Button Content="＋  Integer Input" Command="{Binding AddBlockCommand}" CommandParameter="IntegerInput" HorizontalContentAlignment="Left" />
+                                    <Button Content="＋  Integer Constant" Command="{Binding AddBlockCommand}" CommandParameter="IntegerConstant" HorizontalContentAlignment="Left" />
+                                    <Button Content="＋  Integer Output" Command="{Binding AddBlockCommand}" CommandParameter="IntegerOutput" HorizontalContentAlignment="Left" />
+                                    <Button Content="＋  IADD" Command="{Binding AddBlockCommand}" CommandParameter="IntegerAdd" HorizontalContentAlignment="Left" />
+                                    <Button Content="＋  ISUB" Command="{Binding AddBlockCommand}" CommandParameter="IntegerSubtract" HorizontalContentAlignment="Left" />
+                                    <Button Content="＋  IMUL" Command="{Binding AddBlockCommand}" CommandParameter="IntegerMultiply" HorizontalContentAlignment="Left" />
+                                    <Button Content="＋  IDIV" Command="{Binding AddBlockCommand}" CommandParameter="IntegerDivide" HorizontalContentAlignment="Left" />
+                                    <Button Content="＋  Real Constant" Command="{Binding AddBlockCommand}" CommandParameter="RealConstant" HorizontalContentAlignment="Left" />
+                                    <Button Content="＋  Real Output" Command="{Binding AddBlockCommand}" CommandParameter="RealOutput" HorizontalContentAlignment="Left" />
+                                    <Button Content="＋  ADD" Command="{Binding AddBlockCommand}" CommandParameter="Add" HorizontalContentAlignment="Left" />
+                                    <Button Content="＋  SUB" Command="{Binding AddBlockCommand}" CommandParameter="Subtract" HorizontalContentAlignment="Left" />
+                                    <Button Content="＋  MUL" Command="{Binding AddBlockCommand}" CommandParameter="Multiply" HorizontalContentAlignment="Left" />
+                                    <Button Content="＋  DIV" Command="{Binding AddBlockCommand}" CommandParameter="Divide" HorizontalContentAlignment="Left" />
+                                </StackPanel>
+                            </Expander>
+                            <Expander Header="Project tags" IsExpanded="False"
+                                      Foreground="{StaticResource PrimaryText}" Background="#202B37"
+                                      BorderBrush="{StaticResource PanelBorder}" BorderThickness="0,0,0,1"
+                                      Padding="5,3" Margin="0,2" Tag="Project tags">
+                                <StackPanel Margin="4,5,4,8">
+                                    <Button Content="＋  Read BOOL tag" Command="{Binding AddBlockCommand}" CommandParameter="BooleanTagRead" HorizontalContentAlignment="Left" />
+                                    <Button Content="＋  Write BOOL tag" Command="{Binding AddBlockCommand}" CommandParameter="BooleanTagWrite" HorizontalContentAlignment="Left" />
+                                    <Button Content="＋  Read INT tag" Command="{Binding AddBlockCommand}" CommandParameter="IntegerTagRead" HorizontalContentAlignment="Left" />
+                                    <Button Content="＋  Write INT tag" Command="{Binding AddBlockCommand}" CommandParameter="IntegerTagWrite" HorizontalContentAlignment="Left" />
+                                    <Button Content="＋  Read REAL tag" Command="{Binding AddBlockCommand}" CommandParameter="RealTagRead" HorizontalContentAlignment="Left" />
+                                    <Button Content="＋  Write REAL tag" Command="{Binding AddBlockCommand}" CommandParameter="RealTagWrite" HorizontalContentAlignment="Left" />
+                                </StackPanel>
+                            </Expander>
+                            <Expander Header="Comparisons" IsExpanded="False"
+                                      Foreground="{StaticResource PrimaryText}" Background="#202B37"
+                                      BorderBrush="{StaticResource PanelBorder}" BorderThickness="0,0,0,1"
+                                      Padding="5,3" Margin="0,2" Tag="Comparisons">
+                                <StackPanel Margin="4,5,4,8">
+                                    <Button Content="＋  Greater than (&gt;)" Command="{Binding AddBlockCommand}" CommandParameter="GreaterThan" HorizontalContentAlignment="Left" />
+                                    <Button Content="＋  Greater or equal (&gt;=)" Command="{Binding AddBlockCommand}" CommandParameter="GreaterOrEqual" HorizontalContentAlignment="Left" />
+                                    <Button Content="＋  Less than (&lt;)" Command="{Binding AddBlockCommand}" CommandParameter="LessThan" HorizontalContentAlignment="Left" />
+                                    <Button Content="＋  Less or equal (&lt;=)" Command="{Binding AddBlockCommand}" CommandParameter="LessOrEqual" HorizontalContentAlignment="Left" />
+                                    <Button Content="＋  Equal (=)" Command="{Binding AddBlockCommand}" CommandParameter="Equal" HorizontalContentAlignment="Left" />
+                                    <Button Content="＋  Not equal (&lt;&gt;)" Command="{Binding AddBlockCommand}" CommandParameter="NotEqual" HorizontalContentAlignment="Left" />
+                                </StackPanel>
+                            </Expander>
+                            <Expander Header="Integer comparisons" IsExpanded="False"
+                                      Foreground="{StaticResource PrimaryText}" Background="#202B37"
+                                      BorderBrush="{StaticResource PanelBorder}" BorderThickness="0,0,0,1"
+                                      Padding="5,3" Margin="0,2" Tag="Integer comparisons">
+                                <StackPanel Margin="4,5,4,8">
+                                    <Button Content="＋  Integer greater than" Command="{Binding AddBlockCommand}" CommandParameter="IntegerGreaterThan" HorizontalContentAlignment="Left" />
+                                    <Button Content="＋  Integer greater or equal" Command="{Binding AddBlockCommand}" CommandParameter="IntegerGreaterOrEqual" HorizontalContentAlignment="Left" />
+                                    <Button Content="＋  Integer less than" Command="{Binding AddBlockCommand}" CommandParameter="IntegerLessThan" HorizontalContentAlignment="Left" />
+                                    <Button Content="＋  Integer less or equal" Command="{Binding AddBlockCommand}" CommandParameter="IntegerLessOrEqual" HorizontalContentAlignment="Left" />
+                                    <Button Content="＋  Integer equal" Command="{Binding AddBlockCommand}" CommandParameter="IntegerEqual" HorizontalContentAlignment="Left" />
+                                    <Button Content="＋  Integer not equal" Command="{Binding AddBlockCommand}" CommandParameter="IntegerNotEqual" HorizontalContentAlignment="Left" />
+                                </StackPanel>
+                            </Expander>
                         </StackPanel>
                     </ScrollViewer>
                 </DockPanel>
