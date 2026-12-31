@@ -315,8 +315,10 @@ public sealed class ScanCycleEngineTests
         Assert.True(engine.RuntimeStates.TryGet<CounterRuntimeState>(counter.Id, out _));
 
         project.Blocks.Remove(counter);
-        engine.ExecuteScan(project);
+        project.Connections.Clear();
+        var afterRemoval = engine.ExecuteScan(project);
 
+        Assert.True(afterRemoval.Succeeded);
         Assert.False(engine.RuntimeStates.TryGet<CounterRuntimeState>(counter.Id, out _));
     }
 
