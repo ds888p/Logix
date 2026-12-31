@@ -60,6 +60,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
             _selectedTag = value;
             OnPropertyChanged();
             OnPropertyChanged(nameof(SelectedTagDataType));
+            OnPropertyChanged(nameof(SelectedTagName));
+            OnPropertyChanged(nameof(SelectedTagDescription));
             TagValueText = value is null ? string.Empty : GetTagValueText(value);
             TagValidationMessage = string.Empty;
             DeleteSelectedTagCommand.NotifyCanExecuteChanged();
