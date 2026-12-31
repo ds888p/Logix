@@ -89,6 +89,31 @@ public sealed class ProjectValidator
                     $"Initial value for Real tag '{tag.Name}' must be finite."));
         }
 
+        var projectTagsByName = project.Tags
+            .Where(tag => !string.IsNullOrWhiteSpace(tag.Name))
+            .GroupBy(tag => tag.Name.Trim(), StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(group => group.Key, group => group.First(), StringComparer.OrdinalIgnoreCase);
+        var writeTargets = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var block in project.Blocks.Where(IsProjectTagBlock))
+        {
+            if (string.IsNullOrWhiteSpace(block.ReferencedTagName) ||
+                !projectTagsByName.TryGetValue(block.ReferencedTagName.Trim(), out var referencedTag))
+            {
+                issues.Add(new(ValidationSeverity.Error, "TAG008",
+                    $"Referenced project tag '{block.ReferencedTagName}' does not exist.", block.Id));
+                continue;
+            }
+
+            var expectedType = GetProjectTagBlockType(block.Kind);
+            if (referencedTag.DataType != expectedType)
+                issues.Add(new(ValidationSeverity.Error, "TAG009",
+                    $"Block {block.Kind} requires a {expectedType} tag, but '{referencedTag.Name}' is {referencedTag.DataType}.", block.Id));
+
+            if (IsProjectTagWriteBlock(block.Kind) && !writeTargets.Add(referencedTag.Name))
+                issues.Add(new(ValidationSeverity.Error, "TAG010",
+                    $"Project tag '{referencedTag.Name}' has more than one write block.", block.Id));
+        }
+
         var connectedInputs = new HashSet<(Guid BlockId, string PortId)>();
         var duplicateConnections = new HashSet<(Guid Source, string SourcePort, Guid Target, string TargetPort)>();
 
@@ -163,6 +188,22 @@ public sealed class ProjectValidator
 
         return issues;
     }
+
+    private static bool IsProjectTagBlock(BlockNode block) => block.Kind is
+        BlockKind.BooleanTagRead or BlockKind.BooleanTagWrite or
+        BlockKind.IntegerTagRead or BlockKind.IntegerTagWrite or
+        BlockKind.RealTagRead or BlockKind.RealTagWrite;
+
+    private static bool IsProjectTagWriteBlock(BlockKind kind) => kind is
+        BlockKind.BooleanTagWrite or BlockKind.IntegerTagWrite or BlockKind.RealTagWrite;
+
+    private static BlockDataType GetProjectTagBlockType(BlockKind kind) => kind switch
+    {
+        BlockKind.BooleanTagRead or BlockKind.BooleanTagWrite => BlockDataType.Boolean,
+        BlockKind.IntegerTagRead or BlockKind.IntegerTagWrite => BlockDataType.Integer,
+        BlockKind.RealTagRead or BlockKind.RealTagWrite => BlockDataType.Real,
+        _ => throw new ArgumentOutOfRangeException(nameof(kind))
+    };
 
     private static bool IsPhysicalIoBlock(BlockNode block) => block.Kind is
         BlockKind.Input or BlockKind.Output or BlockKind.RealInput or
