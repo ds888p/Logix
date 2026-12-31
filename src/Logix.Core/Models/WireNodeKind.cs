@@ -4,5 +4,6 @@ namespace Logix.Core.Models;
 public enum WireNodeKind
 {
     Terminal,
-    Junction
+    Junction,
+    Bend
 }
