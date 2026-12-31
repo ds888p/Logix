@@ -15,6 +15,8 @@ public sealed class OnDelayTimerRuntimeState : BlockRuntimeState
 {
     public TimeSpan AccumulatedTime { get; internal set; }
 
+    public bool PreviousInput { get; internal set; }
+
     public bool Output { get; internal set; }
 }
 
