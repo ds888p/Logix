@@ -40,6 +40,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
     public ObservableCollection<BlockNode> Blocks { get; } = [];
     public ObservableCollection<BlockConnection> Connections { get; } = [];
     public ObservableCollection<DigitalInputViewModel> DigitalInputs { get; } = [];
+    public ObservableCollection<RealInputViewModel> RealInputs { get; } = [];
+    public ObservableCollection<IntegerInputViewModel> IntegerInputs { get; } = [];
 
     public BlockNode? SelectedBlock
     {
@@ -338,6 +340,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private void OnBlocksChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
         SynchronizeDigitalInputs();
+        SynchronizeNumericInputs();
         if (IsSimulationRunning) RunSimulation(ElapsedSinceLastScan());
     }
 
@@ -359,7 +362,33 @@ public sealed class MainViewModel : INotifyPropertyChanged
         }
     }
 
+    private void SynchronizeNumericInputs()
+    {
+        var realBlocks = Blocks.Where(block => block.Kind == BlockKind.RealInput).ToArray();
+        foreach (var stale in RealInputs.Where(item => realBlocks.All(block => block.Id != item.BlockId)).ToArray())
+            RealInputs.Remove(stale);
+        foreach (var block in realBlocks)
+        {
+            if (RealInputs.Any(item => item.BlockId == block.Id)) continue;
+            RealInputs.Add(new RealInputViewModel(block.Id, block.Name, OnNumericInputChanged));
+        }
+
+        var integerBlocks = Blocks.Where(block => block.Kind == BlockKind.IntegerInput).ToArray();
+        foreach (var stale in IntegerInputs.Where(item => integerBlocks.All(block => block.Id != item.BlockId)).ToArray())
+            IntegerInputs.Remove(stale);
+        foreach (var block in integerBlocks)
+        {
+            if (IntegerInputs.Any(item => item.BlockId == block.Id)) continue;
+            IntegerInputs.Add(new IntegerInputViewModel(block.Id, block.Name, OnNumericInputChanged));
+        }
+    }
+
     private void OnDigitalInputChanged()
+    {
+        if (IsSimulationRunning) RunSimulation(ElapsedSinceLastScan());
+    }
+
+    private void OnNumericInputChanged()
     {
         if (IsSimulationRunning) RunSimulation(ElapsedSinceLastScan());
     }
@@ -411,7 +440,10 @@ public sealed class MainViewModel : INotifyPropertyChanged
             Connections = Connections.ToList()
         };
         var inputs = DigitalInputs.ToDictionary(item => item.BlockId, item => item.IsOn);
-        var result = _scanCycleEngine.ExecuteScan(project, inputs, elapsedSincePreviousScan);
+        var realInputs = RealInputs.ToDictionary(item => item.BlockId, item => item.Value);
+        var integerInputs = IntegerInputs.ToDictionary(item => item.BlockId, item => item.Value);
+        var result = _scanCycleEngine.ExecuteScan(
+            project, inputs, elapsedSincePreviousScan, realInputs, integerInputs);
 
         SimulationValues = result.Simulation.Values;
         CounterValues = result.Simulation.CounterValues;
@@ -467,6 +499,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
         Blocks.Clear();
         Connections.Clear();
         DigitalInputs.Clear();
+        RealInputs.Clear();
+        IntegerInputs.Clear();
         SimulationValues = new Dictionary<(Guid, string), bool>();
         CounterValues = new Dictionary<Guid, long>();
         NumericValues = new Dictionary<(Guid, string), double>();
@@ -504,6 +538,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         Connections.Clear();
         foreach (var connection in project.Connections) Connections.Add(connection);
         SynchronizeDigitalInputs();
+        SynchronizeNumericInputs();
         SimulationValues = new Dictionary<(Guid, string), bool>();
         CounterValues = new Dictionary<Guid, long>();
         IntegerValues = new Dictionary<(Guid, string), long>();
@@ -547,4 +582,111 @@ public sealed class DigitalInputViewModel : INotifyPropertyChanged
         Name = name;
         _valueChanged = valueChanged;
     }
+}
+
+public sealed class RealInputViewModel : INotifyPropertyChanged
+{
+    private readonly Action _valueChanged;
+    private string _valueText = "0";
+    private double _value;
+
+    public Guid BlockId { get; }
+    public string Name { get; }
+    public double Value => _value;
+
+    public string ValueText
+    {
+        get => _valueText;
+        set
+        {
+            if (_valueText == value) return;
+            _valueText = value;
+            if (double.TryParse(value, System.Globalization.NumberStyles.Float,
+                    System.Globalization.CultureInfo.InvariantCulture, out var parsed) &&
+                double.IsFinite(parsed))
+            {
+                _value = parsed;
+                OnPropertyChanged(nameof(Value));
+                ValidationMessage = string.Empty;
+                _valueChanged();
+            }
+            else
+            {
+                ValidationMessage = "Enter a finite number.";
+            }
+            OnPropertyChanged();
+        }
+    }
+
+    private string _validationMessage = string.Empty;
+    public string ValidationMessage
+    {
+        get => _validationMessage;
+        private set { if (_validationMessage == value) return; _validationMessage = value; OnPropertyChanged(); }
+    }
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    public RealInputViewModel(Guid blockId, string name, Action valueChanged)
+    {
+        BlockId = blockId;
+        Name = name;
+        _valueChanged = valueChanged;
+    }
+
+    private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
+        => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+}
+
+public sealed class IntegerInputViewModel : INotifyPropertyChanged
+{
+    private readonly Action _valueChanged;
+    private string _valueText = "0";
+    private long _value;
+
+    public Guid BlockId { get; }
+    public string Name { get; }
+    public long Value => _value;
+
+    public string ValueText
+    {
+        get => _valueText;
+        set
+        {
+            if (_valueText == value) return;
+            _valueText = value;
+            if (long.TryParse(value, System.Globalization.NumberStyles.Integer,
+                    System.Globalization.CultureInfo.InvariantCulture, out var parsed))
+            {
+                _value = parsed;
+                OnPropertyChanged(nameof(Value));
+                ValidationMessage = string.Empty;
+                _valueChanged();
+            }
+            else
+            {
+                ValidationMessage = "Enter a signed 64-bit integer.";
+            }
+            OnPropertyChanged();
+        }
+    }
+
+    private string _validationMessage = string.Empty;
+    public string ValidationMessage
+    {
+        get => _validationMessage;
+        private set { if (_validationMessage == value) return; _validationMessage = value; OnPropertyChanged(); }
+    }
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    public IntegerInputViewModel(Guid blockId, string name, Action valueChanged)
+    {
+        BlockId = blockId;
+        Name = name;
+        _valueChanged = valueChanged;
+    }
+
+    private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
+        => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
 }
