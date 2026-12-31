@@ -70,6 +70,7 @@ public sealed class SimulationEngine
                 case BlockKind.Output:
                     output = ReadInput("in");
                     outputValues[block.Id] = output;
+                    values[(block.Id, "in")] = output;
                     continue;
                 case BlockKind.And:
                     output = ReadInput("in1") && ReadInput("in2");
