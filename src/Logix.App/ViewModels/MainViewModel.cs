@@ -35,6 +35,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
             _selectedBlock = value;
             OnPropertyChanged();
             OnPropertyChanged(nameof(IsTimerSelected));
+            TimerPresetValidationMessage = string.Empty;
             TimerPresetText = value?.Kind == BlockKind.TimerOnDelay
                 ? value.PresetMilliseconds.ToString(System.Globalization.CultureInfo.InvariantCulture)
                 : string.Empty;
