@@ -526,6 +526,75 @@ public sealed class ProjectValidatorTests
     }
 
     [Fact]
+    public void Valid_project_tags_support_all_data_types()
+    {
+        var project = new BlockProject
+        {
+            Tags =
+            [
+                new ProjectTag { Name = "RunCommand", DataType = BlockDataType.Boolean, InitialBooleanValue = true },
+                new ProjectTag { Name = "BatchCount", DataType = BlockDataType.Integer, InitialIntegerValue = 42 },
+                new ProjectTag { Name = "Temperature", DataType = BlockDataType.Real, InitialRealValue = 21.75, Description = "Tank temperature" }
+            ]
+        };
+
+        Assert.DoesNotContain(_validator.Validate(project), issue => issue.Code.StartsWith("TAG"));
+    }
+
+    [Theory]
+    [InlineData("3Speed")]
+    [InlineData("Speed-Setpoint")]
+    [InlineData("Speed Setpoint")]
+    public void Invalid_project_tag_names_are_rejected(string name)
+    {
+        var project = new BlockProject { Tags = [new ProjectTag { Name = name }] };
+
+        Assert.Contains(_validator.Validate(project), issue => issue.Code == "TAG004");
+    }
+
+    [Fact]
+    public void Project_tag_names_must_be_unique_case_insensitively()
+    {
+        var project = new BlockProject
+        {
+            Tags =
+            [
+                new ProjectTag { Name = "PumpRunning" },
+                new ProjectTag { Name = "pumprunning" }
+            ]
+        };
+
+        Assert.Contains(_validator.Validate(project), issue => issue.Code == "TAG005");
+    }
+
+    [Fact]
+    public void Non_finite_real_project_tag_initial_value_is_rejected()
+    {
+        var project = new BlockProject
+        {
+            Tags = [new ProjectTag { Name = "Setpoint", DataType = BlockDataType.Real, InitialRealValue = double.PositiveInfinity }]
+        };
+
+        Assert.Contains(_validator.Validate(project), issue => issue.Code == "TAG007");
+    }
+
+    [Fact]
+    public void Duplicate_project_tag_ids_are_rejected()
+    {
+        var id = Guid.NewGuid();
+        var project = new BlockProject
+        {
+            Tags =
+            [
+                new ProjectTag { Id = id, Name = "First" },
+                new ProjectTag { Id = id, Name = "Second" }
+            ]
+        };
+
+        Assert.Contains(_validator.Validate(project), issue => issue.Code == "TAG003");
+    }
+
+    [Fact]
     public void Duplicate_driver_for_same_input_is_rejected()
     {
         var first = new BlockNode { Kind = BlockKind.Input };
