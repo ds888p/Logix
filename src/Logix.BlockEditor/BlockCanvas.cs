@@ -48,6 +48,8 @@ public sealed class BlockCanvas : FrameworkElement
     private Point _pointerPosition;
     private PortHit? _pendingSource;
     private BlockConnection? _selectedConnection;
+    private WireJunction? _draggingJunction;
+    private Point _junctionDragOffset;
 
     public static readonly DependencyProperty BlocksProperty =
         DependencyProperty.Register(
@@ -62,6 +64,16 @@ public sealed class BlockCanvas : FrameworkElement
             typeof(ObservableCollection<BlockConnection>),
             typeof(BlockCanvas),
             new FrameworkPropertyMetadata(null, OnSceneCollectionChanged));
+
+    public static readonly DependencyProperty JunctionsProperty =
+        DependencyProperty.Register(nameof(Junctions), typeof(ObservableCollection<WireJunction>), typeof(BlockCanvas),
+            new FrameworkPropertyMetadata(null, OnSceneCollectionChanged));
+
+    public ObservableCollection<WireJunction>? Junctions
+    {
+        get => (ObservableCollection<WireJunction>?)GetValue(JunctionsProperty);
+        set => SetValue(JunctionsProperty, value);
+    }
 
     public static readonly DependencyProperty BlockVisualRevisionProperty =
         DependencyProperty.Register(
@@ -237,6 +249,7 @@ public sealed class BlockCanvas : FrameworkElement
 
         DrawGrid(drawingContext);
         DrawConnections(drawingContext);
+        DrawJunctions(drawingContext);
 
         if (_pendingSource is { } pending)
             DrawWire(drawingContext, pending.Position, ToWorld(_pointerPosition), PreviewWirePen);
@@ -288,8 +301,8 @@ public sealed class BlockCanvas : FrameworkElement
             var pen = ReferenceEquals(connection, _selectedConnection)
                 ? SelectedWirePen
                 : isHigh ? ActiveWirePen : WirePen;
-            var laneOffset = (index - (Connections.Count - 1) / 2.0) * 14;
-            DrawWire(dc, start, end, pen, laneOffset);
+            var route = GetConnectionRoute(connection, start, end, index);
+            DrawWireRoute(dc, route, pen);
         }
     }
 
@@ -390,8 +403,10 @@ public sealed class BlockCanvas : FrameworkElement
     }
 
     private static void DrawWire(DrawingContext dc, Point start, Point end, Pen pen, double laneOffset = 0)
+        => DrawWireRoute(dc, GetWireRoute(start, end, laneOffset), pen);
+
+    private static void DrawWireRoute(DrawingContext dc, Point[] points, Pen pen)
     {
-        var points = GetWireRoute(start, end, laneOffset);
         var geometry = new StreamGeometry();
         using (var context = geometry.Open())
         {
@@ -404,6 +419,34 @@ public sealed class BlockCanvas : FrameworkElement
 
     private static void DrawPort(DrawingContext dc, Point position, Brush brush)
         => dc.DrawEllipse(brush, PortPen, position, PortRadius, PortRadius);
+
+    private void DrawJunctions(DrawingContext dc)
+    {
+        if (Junctions is null) return;
+        foreach (var junction in Junctions.DistinctBy(item => item.Id))
+        {
+            dc.DrawEllipse(SelectedBrush, PortPen, new Point(junction.X, junction.Y), 5.5, 5.5);
+            dc.DrawEllipse(Brushes.White, null, new Point(junction.X, junction.Y), 1.5, 1.5);
+        }
+    }
+
+    private Point[] GetConnectionRoute(BlockConnection connection, Point start, Point end, int laneIndex)
+    {
+        var points = new List<Point> { start };
+        if (Junctions is not null)
+            foreach (var id in connection.JunctionIds)
+            {
+                var node = Junctions.FirstOrDefault(item => item.Id == id);
+                if (node is not null) points.Add(new Point(node.X, node.Y));
+            }
+        points.Add(end);
+        return points.Count == 2
+            ? GetWireRoute(start, end, (laneIndex - ((Connections?.Count ?? 1) - 1) / 2.0) * 14)
+            : points.ToArray();
+    }
+
+    private WireJunction? HitTestJunction(Point point)
+        => Junctions?.LastOrDefault(node => (new Point(node.X, node.Y) - point).Length <= 10);
 
     private static IReadOnlyList<string> GetInputPorts(BlockKind kind) =>
         BlockDefinitionCatalog.Get(kind).Inputs.Select(port => port.Id).ToArray();
@@ -624,8 +667,7 @@ public sealed class BlockCanvas : FrameworkElement
             var start = GetPortPosition(source, connection.SourcePort, true);
             var end = GetPortPosition(target, connection.TargetPort, false);
             var index = Connections.IndexOf(connection);
-            var laneOffset = (index - (Connections.Count - 1) / 2.0) * 14;
-            var route = GetWireRoute(start, end, laneOffset);
+            var route = GetConnectionRoute(connection, start, end, index);
             for (var segment = 1; segment < route.Length; segment++)
             {
                 var distance = DistanceToSegment(worldPoint, route[segment - 1], route[segment]);
@@ -701,8 +743,30 @@ public sealed class BlockCanvas : FrameworkElement
             return;
         }
 
+        var junction = HitTestJunction(world);
+        if (junction is not null)
+        {
+            _draggingJunction = junction;
+            _junctionDragOffset = new Point(world.X - junction.X, world.Y - junction.Y);
+            CaptureMouse();
+            e.Handled = true;
+            InvalidateVisual();
+            base.OnMouseLeftButtonDown(e);
+            return;
+        }
+
         var block = HitTestBlock(world);
         var wire = block is null ? HitTestConnection(world) : null;
+        if (e.ClickCount == 2 && wire is not null && Junctions is not null)
+        {
+            var node = new WireJunction { X = Math.Round(world.X / 12) * 12, Y = Math.Round(world.Y / 12) * 12 };
+            Junctions.Add(node);
+            wire.JunctionIds.Add(node.Id);
+            InvalidateVisual();
+            e.Handled = true;
+            base.OnMouseLeftButtonDown(e);
+            return;
+        }
         _selectedConnection = wire;
         SetCurrentValue(SelectedBlockProperty, block);
         if (block is null)
@@ -738,6 +802,13 @@ public sealed class BlockCanvas : FrameworkElement
             var delta = pointer - _lastPointer;
             _pan += delta;
             _lastPointer = pointer;
+            InvalidateVisual();
+        }
+        else if (_draggingJunction is not null && e.LeftButton == MouseButtonState.Pressed)
+        {
+            var world = ToWorld(pointer);
+            _draggingJunction.X = Math.Round((world.X - _junctionDragOffset.X) / 12) * 12;
+            _draggingJunction.Y = Math.Round((world.Y - _junctionDragOffset.Y) / 12) * 12;
             InvalidateVisual();
         }
         else if (_draggingBlock is not null && e.LeftButton == MouseButtonState.Pressed)
@@ -776,6 +847,7 @@ public sealed class BlockCanvas : FrameworkElement
     protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e)
     {
         _draggingBlock = null;
+        _draggingJunction = null;
         if (!_isPanning)
             ReleaseMouseCapture();
 
