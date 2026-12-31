@@ -58,6 +58,8 @@ public sealed class SimulationEngine
         var counterValues = new Dictionary<Guid, long>();
         var numericValues = new Dictionary<(Guid BlockId, string PortId), double>();
         var numericOutputValues = new Dictionary<Guid, double>();
+        var integerValues = new Dictionary<(Guid BlockId, string PortId), long>();
+        var integerOutputValues = new Dictionary<Guid, long>();
 
         // Evaluate the independent Real data-flow graph before stateful Boolean
         // blocks. A numeric runtime error therefore cannot partially mutate TON/CTU state.
@@ -103,6 +105,61 @@ public sealed class SimulationEngine
                 numericValues[(block.Id, "in")] = input;
             }
 
+            long ReadIntegerInput(string portId)
+            {
+                var connection = project.Connections.FirstOrDefault(item =>
+                    item.TargetBlockId == block.Id && item.TargetPort == portId);
+                return connection is not null &&
+                       integerValues.TryGetValue((connection.SourceBlockId, connection.SourcePort), out var value)
+                    ? value
+                    : 0L;
+            }
+
+            try
+            {
+                long? integerOutput = block.Kind switch
+                {
+                    BlockKind.IntegerConstant => block.IntegerValue,
+                    BlockKind.IntegerAdd => checked(ReadIntegerInput("in1") + ReadIntegerInput("in2")),
+                    BlockKind.IntegerSubtract => checked(ReadIntegerInput("in1") - ReadIntegerInput("in2")),
+                    BlockKind.IntegerMultiply => checked(ReadIntegerInput("in1") * ReadIntegerInput("in2")),
+                    BlockKind.IntegerDivide => ReadIntegerInput("in2") == 0
+                        ? null
+                        : checked(ReadIntegerInput("in1") / ReadIntegerInput("in2")),
+                    _ => null
+                };
+
+                if (block.Kind == BlockKind.IntegerDivide && integerOutput is null)
+                    return Failed(["INT002: Integer division by zero."]);
+
+                if (integerOutput is { } integerValue)
+                    integerValues[(block.Id, "out")] = integerValue;
+            }
+            catch (OverflowException)
+            {
+                return Failed(["INT003: Integer arithmetic overflow."]);
+            }
+
+            if (block.Kind == BlockKind.IntegerOutput)
+            {
+                integerOutputValues[block.Id] = ReadIntegerInput("in");
+                integerValues[(block.Id, "in")] = integerOutputValues[block.Id];
+            }
+
+            bool? integerComparisonOutput = block.Kind switch
+            {
+                BlockKind.IntegerGreaterThan => ReadIntegerInput("in1") > ReadIntegerInput("in2"),
+                BlockKind.IntegerGreaterOrEqual => ReadIntegerInput("in1") >= ReadIntegerInput("in2"),
+                BlockKind.IntegerLessThan => ReadIntegerInput("in1") < ReadIntegerInput("in2"),
+                BlockKind.IntegerLessOrEqual => ReadIntegerInput("in1") <= ReadIntegerInput("in2"),
+                BlockKind.IntegerEqual => ReadIntegerInput("in1") == ReadIntegerInput("in2"),
+                BlockKind.IntegerNotEqual => ReadIntegerInput("in1") != ReadIntegerInput("in2"),
+                _ => null
+            };
+
+            if (integerComparisonOutput is { } integerBooleanValue)
+                values[(block.Id, "out")] = integerBooleanValue;
+
             bool? comparisonOutput = block.Kind switch
             {
                 BlockKind.GreaterThan => ReadNumericInput("in1") > ReadNumericInput("in2"),
@@ -134,7 +191,12 @@ public sealed class SimulationEngine
             if (block.Kind is BlockKind.RealConstant or BlockKind.RealOutput or
                 BlockKind.Add or BlockKind.Subtract or BlockKind.Multiply or BlockKind.Divide or
                 BlockKind.GreaterThan or BlockKind.GreaterOrEqual or BlockKind.LessThan or
-                BlockKind.LessOrEqual or BlockKind.Equal or BlockKind.NotEqual)
+                BlockKind.LessOrEqual or BlockKind.Equal or BlockKind.NotEqual or
+                BlockKind.IntegerConstant or BlockKind.IntegerOutput or BlockKind.IntegerAdd or
+                BlockKind.IntegerSubtract or BlockKind.IntegerMultiply or BlockKind.IntegerDivide or
+                BlockKind.IntegerGreaterThan or BlockKind.IntegerGreaterOrEqual or
+                BlockKind.IntegerLessThan or BlockKind.IntegerLessOrEqual or
+                BlockKind.IntegerEqual or BlockKind.IntegerNotEqual)
                 continue;
 
             bool output;
@@ -223,7 +285,7 @@ public sealed class SimulationEngine
         }
 
         return new SimulationResult(values, outputValues, errors, counterValues,
-            numericValues, numericOutputValues);
+            numericValues, numericOutputValues, integerValues, integerOutputValues);
     }
 
     private static SimulationResult Failed(IEnumerable<string> errors) =>
