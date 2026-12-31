@@ -100,18 +100,24 @@ public sealed class SimulationEngine
                     var timerState = runtimeStates.GetOrCreate(
                         block.Id, static () => new OnDelayTimerRuntimeState());
 
-                    if (!ReadInput("in"))
+                    var timerInput = ReadInput("in");
+                    if (!timerInput)
                     {
                         timerState.AccumulatedTime = TimeSpan.Zero;
                         timerState.Output = false;
                     }
                     else
                     {
-                        timerState.AccumulatedTime += elapsedSincePreviousScan;
+                        // The elapsed interval belongs to the state observed at
+                        // the previous scan. Do not charge time from before IN rose.
+                        if (timerState.PreviousInput)
+                            timerState.AccumulatedTime += elapsedSincePreviousScan;
+
                         timerState.Output =
                             timerState.AccumulatedTime >= TimeSpan.FromMilliseconds(block.PresetMilliseconds);
                     }
 
+                    timerState.PreviousInput = timerInput;
                     output = timerState.Output;
                     break;
                 case BlockKind.Counter:
