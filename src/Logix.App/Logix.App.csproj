@@ -9,5 +9,6 @@
   <ItemGroup>
     <ProjectReference Include="..\Logix.Core\Logix.Core.csproj" />
     <ProjectReference Include="..\Logix.BlockEditor\Logix.BlockEditor.csproj" />
+    <ProjectReference Include="..\Logix.Simulator\Logix.Simulator.csproj" />
   </ItemGroup>
 </Project>
