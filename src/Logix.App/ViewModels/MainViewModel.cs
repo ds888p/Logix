@@ -27,6 +27,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private string _numericValueText = string.Empty;
     private string _numericValueValidationMessage = string.Empty;
     private IReadOnlyDictionary<Guid, double> _numericOutputValues = new Dictionary<Guid, double>();
+    private IReadOnlyDictionary<(Guid BlockId, string PortId), double> _numericValues = new Dictionary<(Guid, string), double>();
     private IReadOnlyDictionary<Guid, long> _counterValues = new Dictionary<Guid, long>();
     private bool _isSimulationRunning;
     private IReadOnlyDictionary<(Guid BlockId, string PortId), bool> _simulationValues =
@@ -216,6 +217,16 @@ public sealed class MainViewModel : INotifyPropertyChanged
         }
     }
 
+    public IReadOnlyDictionary<(Guid BlockId, string PortId), double> NumericValues
+    {
+        get => _numericValues;
+        private set
+        {
+            _numericValues = value;
+            OnPropertyChanged();
+        }
+    }
+
     public IReadOnlyDictionary<Guid, double> NumericOutputValues
     {
         get => _numericOutputValues;
@@ -318,6 +329,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         SimulationValues = new Dictionary<(Guid, string), bool>();
         CounterValues = new Dictionary<Guid, long>();
         NumericOutputValues = new Dictionary<Guid, double>();
+        NumericValues = new Dictionary<(Guid, string), double>();
         SimulationStatus = "Simulation stopped";
     }
 
@@ -342,6 +354,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
         SimulationValues = result.Simulation.Values;
         CounterValues = result.Simulation.CounterValues;
+        NumericValues = result.Simulation.NumericValues;
         NumericOutputValues = result.Simulation.NumericOutputValues;
         if (result.Succeeded)
         {
