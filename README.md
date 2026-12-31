@@ -58,7 +58,7 @@ Planned modules, to be introduced when their first implementation is ready:
 - Display HIGH/LOW states on blocks and highlight energized connections.
 - Detect invalid connections and combinational cycles before executing a simulation.
 
-Timers and counters are present in the block catalog but are not yet simulated. Their scan-cycle and state-retention semantics will be implemented separately.
+The simulator now has a deterministic scan-cycle wrapper. The desktop UI still uses direct event-driven simulation and is not yet connected to a periodic scan scheduler. Timers and counters are present in the block catalog but are not yet simulated; persistent per-block state and timer/counter semantics are the next runtime milestone.
 
 ## Build
 
