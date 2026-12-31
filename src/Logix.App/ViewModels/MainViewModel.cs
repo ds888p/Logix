@@ -333,6 +333,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         Connections.Clear();
         DigitalInputs.Clear();
         SimulationValues = new Dictionary<(Guid, string), bool>();
+        CounterValues = new Dictionary<Guid, long>();
         SimulationStatus = "Simulation stopped";
         SelectedBlock = null;
         ProjectName = "Untitled";
@@ -363,6 +364,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         foreach (var connection in project.Connections) Connections.Add(connection);
         SynchronizeDigitalInputs();
         SimulationValues = new Dictionary<(Guid, string), bool>();
+        CounterValues = new Dictionary<Guid, long>();
         SimulationStatus = "Simulation stopped";
         SelectedBlock = null;
         ProjectName = project.Name;
