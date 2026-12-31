@@ -52,6 +52,7 @@ Planned modules, to be introduced when their first implementation is ready:
 - Connect output ports to input ports.
 - Share a central block/port definition catalog between the editor and domain layer.
 - Validate block references, port directions, data types, duplicate connections and single-driver inputs.
+- Assign PLC-style logical tag names to digital, Real and Integer I/O blocks; validate identifier syntax and case-insensitive uniqueness.
 - Simulate Boolean logic, typed Integer and Real constants, outputs, arithmetic and comparison blocks without hardware.
 - Execute TON timers and CTU counters during periodic scan-cycle simulation.
 - Start and stop live simulation from the desktop workspace.
