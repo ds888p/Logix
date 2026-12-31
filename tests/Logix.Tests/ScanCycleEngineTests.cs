@@ -55,7 +55,7 @@ public sealed class ScanCycleEngineTests
     {
         var invalidProject = new BlockProject
         {
-            Blocks = [new BlockNode { Kind = BlockKind.TimerOnDelay }]
+            Blocks = [new BlockNode { Kind = BlockKind.Counter }]
         };
         var engine = new ScanCycleEngine();
 
