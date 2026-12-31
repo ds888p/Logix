@@ -14,24 +14,32 @@ public sealed class SimulationEngine
     /// <summary>Executes only stateless logic. Stateful blocks require a scan context.</summary>
     public SimulationResult Execute(
         BlockProject project,
-        IReadOnlyDictionary<Guid, bool>? digitalInputs = null) =>
-        ExecuteCore(project, digitalInputs, null, TimeSpan.Zero);
+        IReadOnlyDictionary<Guid, bool>? digitalInputs = null,
+        IReadOnlyDictionary<Guid, double>? realInputs = null,
+        IReadOnlyDictionary<Guid, long>? integerInputs = null) =>
+        ExecuteCore(project, digitalInputs, realInputs, integerInputs, null, TimeSpan.Zero);
 
     internal SimulationResult ExecuteScan(
         BlockProject project,
         IReadOnlyDictionary<Guid, bool> digitalInputs,
+        IReadOnlyDictionary<Guid, double> realInputs,
+        IReadOnlyDictionary<Guid, long> integerInputs,
         BlockRuntimeStateStore runtimeStates,
         TimeSpan elapsedSincePreviousScan) =>
-        ExecuteCore(project, digitalInputs, runtimeStates, elapsedSincePreviousScan);
+        ExecuteCore(project, digitalInputs, realInputs, integerInputs, runtimeStates, elapsedSincePreviousScan);
 
     private SimulationResult ExecuteCore(
         BlockProject project,
         IReadOnlyDictionary<Guid, bool>? digitalInputs,
+        IReadOnlyDictionary<Guid, double>? realInputs,
+        IReadOnlyDictionary<Guid, long>? integerInputs,
         BlockRuntimeStateStore? runtimeStates,
         TimeSpan elapsedSincePreviousScan)
     {
         ArgumentNullException.ThrowIfNull(project);
         digitalInputs ??= new Dictionary<Guid, bool>();
+        realInputs ??= new Dictionary<Guid, double>();
+        integerInputs ??= new Dictionary<Guid, long>();
 
         var validationIssues = _validator.Validate(project);
         var errors = validationIssues
@@ -74,6 +82,14 @@ public sealed class SimulationEngine
                        numericValues.TryGetValue((connection.SourceBlockId, connection.SourcePort), out var value)
                     ? value
                     : 0d;
+            }
+
+            if (block.Kind == BlockKind.RealInput)
+            {
+                var inputValue = realInputs.TryGetValue(block.Id, out var suppliedValue) ? suppliedValue : 0d;
+                if (!double.IsFinite(inputValue))
+                    return Failed(["NUM001: Real input must be a finite number."]);
+                numericValues[(block.Id, "out")] = inputValue;
             }
 
             double? numericOutput = block.Kind switch
@@ -119,6 +135,7 @@ public sealed class SimulationEngine
             {
                 long? integerOutput = block.Kind switch
                 {
+                    BlockKind.IntegerInput => integerInputs.TryGetValue(block.Id, out var suppliedInteger) ? suppliedInteger : 0L,
                     BlockKind.IntegerConstant => block.IntegerValue,
                     BlockKind.IntegerAdd => checked(ReadIntegerInput("in1") + ReadIntegerInput("in2")),
                     BlockKind.IntegerSubtract => checked(ReadIntegerInput("in1") - ReadIntegerInput("in2")),
