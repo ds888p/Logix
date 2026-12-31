@@ -32,5 +32,7 @@ public enum BlockKind
     IntegerLessThan,
     IntegerLessOrEqual,
     IntegerEqual,
-    IntegerNotEqual
+    IntegerNotEqual,
+    RealInput,
+    IntegerInput
 }
