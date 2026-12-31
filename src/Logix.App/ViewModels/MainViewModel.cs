@@ -24,6 +24,9 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private string _timerPresetValidationMessage = string.Empty;
     private string _counterPresetText = string.Empty;
     private string _counterPresetValidationMessage = string.Empty;
+    private string _numericValueText = string.Empty;
+    private string _numericValueValidationMessage = string.Empty;
+    private IReadOnlyDictionary<Guid, double> _numericOutputValues = new Dictionary<Guid, double>();
     private IReadOnlyDictionary<Guid, long> _counterValues = new Dictionary<Guid, long>();
     private bool _isSimulationRunning;
     private IReadOnlyDictionary<(Guid BlockId, string PortId), bool> _simulationValues =
@@ -43,6 +46,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
             OnPropertyChanged();
             OnPropertyChanged(nameof(IsTimerSelected));
             OnPropertyChanged(nameof(IsCounterSelected));
+            OnPropertyChanged(nameof(IsRealConstantSelected));
             TimerPresetValidationMessage = string.Empty;
             CounterPresetValidationMessage = string.Empty;
             TimerPresetText = value?.Kind == BlockKind.TimerOnDelay
@@ -51,6 +55,10 @@ public sealed class MainViewModel : INotifyPropertyChanged
             CounterPresetText = value?.Kind == BlockKind.Counter
                 ? value.PresetCount.ToString(System.Globalization.CultureInfo.InvariantCulture)
                 : string.Empty;
+            NumericValueValidationMessage = string.Empty;
+            NumericValueText = value?.Kind == BlockKind.RealConstant
+                ? value.NumericValue.ToString("G", System.Globalization.CultureInfo.InvariantCulture)
+                : string.Empty;
             DeleteSelectedCommand.NotifyCanExecuteChanged();
         }
     }
@@ -58,6 +66,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
     public bool IsTimerSelected => SelectedBlock?.Kind == BlockKind.TimerOnDelay;
 
     public bool IsCounterSelected => SelectedBlock?.Kind == BlockKind.Counter;
+
+    public bool IsRealConstantSelected => SelectedBlock?.Kind == BlockKind.RealConstant;
 
     public string TimerPresetText
     {
@@ -108,6 +118,43 @@ public sealed class MainViewModel : INotifyPropertyChanged
             {
                 CounterPresetValidationMessage = "Enter a whole number greater than zero.";
             }
+        }
+    }
+
+    public string NumericValueText
+    {
+        get => _numericValueText;
+        set
+        {
+            if (_numericValueText == value) return;
+            _numericValueText = value;
+            OnPropertyChanged();
+
+            if (SelectedBlock?.Kind != BlockKind.RealConstant)
+                return;
+
+            if (double.TryParse(value, System.Globalization.NumberStyles.Float,
+                    System.Globalization.CultureInfo.InvariantCulture, out var numericValue) &&
+                double.IsFinite(numericValue))
+            {
+                SelectedBlock.NumericValue = numericValue;
+                NumericValueValidationMessage = string.Empty;
+            }
+            else
+            {
+                NumericValueValidationMessage = "Enter a finite number (for example, 12.5).";
+            }
+        }
+    }
+
+    public string NumericValueValidationMessage
+    {
+        get => _numericValueValidationMessage;
+        private set
+        {
+            if (_numericValueValidationMessage == value) return;
+            _numericValueValidationMessage = value;
+            OnPropertyChanged();
         }
     }
 
@@ -165,6 +212,16 @@ public sealed class MainViewModel : INotifyPropertyChanged
         {
             if (_simulationStatus == value) return;
             _simulationStatus = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public IReadOnlyDictionary<Guid, double> NumericOutputValues
+    {
+        get => _numericOutputValues;
+        private set
+        {
+            _numericOutputValues = value;
             OnPropertyChanged();
         }
     }
@@ -260,6 +317,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         _scanCycleEngine.Reset();
         SimulationValues = new Dictionary<(Guid, string), bool>();
         CounterValues = new Dictionary<Guid, long>();
+        NumericOutputValues = new Dictionary<Guid, double>();
         SimulationStatus = "Simulation stopped";
     }
 
@@ -284,6 +342,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
         SimulationValues = result.Simulation.Values;
         CounterValues = result.Simulation.CounterValues;
+        NumericOutputValues = result.Simulation.NumericOutputValues;
         if (result.Succeeded)
         {
             SimulationStatus =
@@ -342,8 +401,9 @@ public sealed class MainViewModel : INotifyPropertyChanged
     public async Task SaveProjectAsync(string path, CancellationToken cancellationToken = default)
     {
         if (!string.IsNullOrEmpty(TimerPresetValidationMessage) ||
-            !string.IsNullOrEmpty(CounterPresetValidationMessage))
-            throw new InvalidOperationException("The selected timer or counter preset is invalid. Enter a positive whole number before saving.");
+            !string.IsNullOrEmpty(CounterPresetValidationMessage) ||
+            !string.IsNullOrEmpty(NumericValueValidationMessage))
+            throw new InvalidOperationException("The selected block configuration is invalid. Correct it before saving.");
 
         var project = new BlockProject
         {
