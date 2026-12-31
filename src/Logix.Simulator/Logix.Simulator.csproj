@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <RootNamespace>Logix.Simulator</RootNamespace>
+    <AssemblyName>Logix.Simulator</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Logix.Core\Logix.Core.csproj" />
+  </ItemGroup>
+</Project>
