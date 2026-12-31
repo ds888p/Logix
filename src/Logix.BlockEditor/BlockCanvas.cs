@@ -307,8 +307,8 @@ public sealed class BlockCanvas : FrameworkElement
             DrawText(dc, integerOutput.ToString(CultureInfo.InvariantCulture), 10,
                 ActiveSignalBrush, new Point(block.X + 12, block.Y + 69));
         }
-        else if (block.Kind is BlockKind.IntegerConstant or BlockKind.IntegerAdd or
-                 BlockKind.IntegerSubtract or BlockKind.IntegerMultiply or BlockKind.IntegerDivide &&
+        else if ((block.Kind is BlockKind.IntegerConstant or BlockKind.IntegerAdd or
+                  BlockKind.IntegerSubtract or BlockKind.IntegerMultiply or BlockKind.IntegerDivide) &&
                  IntegerValues is not null &&
                  IntegerValues.TryGetValue((block.Id, "out"), out var integerValue))
         {
