@@ -343,6 +343,65 @@ public sealed class SimulationEngineTests
     }
 
     [Fact]
+    public void Real_input_can_be_changed_between_simulation_runs()
+    {
+        var input = NewBlock(BlockKind.RealInput);
+        var scale = new BlockNode { Kind = BlockKind.RealConstant, NumericValue = 2.5 };
+        var multiply = NewBlock(BlockKind.Multiply);
+        var output = NewBlock(BlockKind.RealOutput);
+        var project = Project(
+            [input, scale, multiply, output],
+            [
+                Connect(input, "out", multiply, "in1"),
+                Connect(scale, "out", multiply, "in2"),
+                Connect(multiply, "out", output, "in")
+            ]);
+
+        var first = _engine.Execute(project, realInputs: new Dictionary<Guid, double> { [input.Id] = 4 });
+        var second = _engine.Execute(project, realInputs: new Dictionary<Guid, double> { [input.Id] = 6 });
+
+        Assert.True(first.Succeeded);
+        Assert.True(second.Succeeded);
+        Assert.Equal(10, first.NumericOutputValues[output.Id]);
+        Assert.Equal(15, second.NumericOutputValues[output.Id]);
+    }
+
+    [Fact]
+    public void Non_finite_real_input_is_rejected()
+    {
+        var input = NewBlock(BlockKind.RealInput);
+        var result = _engine.Execute(Project([input], []),
+            realInputs: new Dictionary<Guid, double> { [input.Id] = double.NaN });
+
+        Assert.False(result.Succeeded);
+        Assert.Contains(result.Errors, error => error.StartsWith("NUM001:"));
+    }
+
+    [Fact]
+    public void Integer_input_can_feed_arithmetic_and_comparison_logic()
+    {
+        var input = NewBlock(BlockKind.IntegerInput);
+        var threshold = new BlockNode { Kind = BlockKind.IntegerConstant, IntegerValue = 10 };
+        var comparison = NewBlock(BlockKind.IntegerGreaterThan);
+        var output = NewBlock(BlockKind.Output);
+        var project = Project(
+            [input, threshold, comparison, output],
+            [
+                Connect(input, "out", comparison, "in1"),
+                Connect(threshold, "out", comparison, "in2"),
+                Connect(comparison, "out", output, "in")
+            ]);
+
+        var low = _engine.Execute(project, integerInputs: new Dictionary<Guid, long> { [input.Id] = 8 });
+        var high = _engine.Execute(project, integerInputs: new Dictionary<Guid, long> { [input.Id] = 12 });
+
+        Assert.True(low.Succeeded);
+        Assert.True(high.Succeeded);
+        Assert.False(low.OutputValues[output.Id]);
+        Assert.True(high.OutputValues[output.Id]);
+    }
+
+    [Fact]
     public void Missing_digital_input_defaults_to_false()
     {
         var input = NewBlock(BlockKind.Input);
