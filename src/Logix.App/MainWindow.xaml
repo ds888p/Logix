@@ -70,6 +70,14 @@
                             <TextBlock Text="Timing" FontWeight="SemiBold" Margin="4,16,4,5" />
                             <Button Content="＋  On-delay Timer" Command="{Binding AddBlockCommand}" CommandParameter="TimerOnDelay" HorizontalContentAlignment="Left" />
                             <Button Content="＋  Counter" Command="{Binding AddBlockCommand}" CommandParameter="Counter" HorizontalContentAlignment="Left" />
+
+                            <TextBlock Text="Numeric" FontWeight="SemiBold" Margin="4,16,4,5" />
+                            <Button Content="＋  Real Constant" Command="{Binding AddBlockCommand}" CommandParameter="RealConstant" HorizontalContentAlignment="Left" />
+                            <Button Content="＋  Real Output" Command="{Binding AddBlockCommand}" CommandParameter="RealOutput" HorizontalContentAlignment="Left" />
+                            <Button Content="＋  ADD" Command="{Binding AddBlockCommand}" CommandParameter="Add" HorizontalContentAlignment="Left" />
+                            <Button Content="＋  SUB" Command="{Binding AddBlockCommand}" CommandParameter="Subtract" HorizontalContentAlignment="Left" />
+                            <Button Content="＋  MUL" Command="{Binding AddBlockCommand}" CommandParameter="Multiply" HorizontalContentAlignment="Left" />
+                            <Button Content="＋  DIV" Command="{Binding AddBlockCommand}" CommandParameter="Divide" HorizontalContentAlignment="Left" />
                         </StackPanel>
                     </ScrollViewer>
                 </DockPanel>
@@ -81,7 +89,9 @@
                                     Connections="{Binding Connections}"
                                     SelectedBlock="{Binding SelectedBlock, Mode=TwoWay}"
                                     SimulationValues="{Binding SimulationValues}"
-                                    CounterValues="{Binding CounterValues}" />
+                                    CounterValues="{Binding CounterValues}"
+                                    NumericValues="{Binding NumericValues}"
+                                    NumericOutputValues="{Binding NumericOutputValues}" />
                 <Border HorizontalAlignment="Center"
                         VerticalAlignment="Top"
                         Margin="0,12,0,0"
@@ -176,6 +186,27 @@
                         <TextBox Text="{Binding CounterPresetText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                  MinWidth="80" Margin="0,5,0,0" />
                         <TextBlock Text="{Binding CounterPresetValidationMessage}"
+                                   Foreground="#E6A15A"
+                                   TextWrapping="Wrap"
+                                   Margin="0,5,0,0" />
+                    </StackPanel>
+
+
+                    <StackPanel Margin="0,0,0,14">
+                        <StackPanel.Style>
+                            <Style TargetType="StackPanel">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsRealConstantSelected}" Value="True">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </StackPanel.Style>
+                        <TextBlock Text="Real constant value" Foreground="{StaticResource SecondaryText}" />
+                        <TextBox Text="{Binding NumericValueText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                 MinWidth="80" Margin="0,5,0,0" />
+                        <TextBlock Text="{Binding NumericValueValidationMessage}"
                                    Foreground="#E6A15A"
                                    TextWrapping="Wrap"
                                    Margin="0,5,0,0" />
