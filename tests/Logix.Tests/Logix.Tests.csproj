@@ -15,7 +15,7 @@
     </PackageReference>
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\Logix.Core\Logix.Core.csproj" />
-    <ProjectReference Include="..\Logix.Simulator\Logix.Simulator.csproj" />
+    <ProjectReference Include="..\..\src\Logix.Core\Logix.Core.csproj" />
+    <ProjectReference Include="..\..\src\Logix.Simulator\Logix.Simulator.csproj" />
   </ItemGroup>
 </Project>
