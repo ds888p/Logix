@@ -117,9 +117,9 @@ public sealed class ScanCycleEngineTests
         var engine = new ScanCycleEngine();
         var inputs = new Dictionary<Guid, bool> { [input.Id] = true };
 
-        var first = engine.ExecuteScan(project, inputs, TimeSpan.FromMilliseconds(400));
+        var first = engine.ExecuteScan(project, inputs, TimeSpan.Zero);
         var second = engine.ExecuteScan(project, inputs, TimeSpan.FromMilliseconds(400));
-        var third = engine.ExecuteScan(project, inputs, TimeSpan.FromMilliseconds(199));
+        var third = engine.ExecuteScan(project, inputs, TimeSpan.FromMilliseconds(599));
         var fourth = engine.ExecuteScan(project, inputs, TimeSpan.FromMilliseconds(1));
 
         Assert.True(first.Succeeded);
@@ -177,10 +177,10 @@ public sealed class ScanCycleEngineTests
         };
         var engine = new ScanCycleEngine();
 
-        engine.ExecuteScan(project, new Dictionary<Guid, bool> { [input.Id] = true },
-            TimeSpan.FromMilliseconds(150));
+        engine.ExecuteScan(project, new Dictionary<Guid, bool> { [input.Id] = true });
         engine.ExecuteScan(project, new Dictionary<Guid, bool> { [input.Id] = false },
             TimeSpan.FromMilliseconds(10));
+        engine.ExecuteScan(project, new Dictionary<Guid, bool> { [input.Id] = true });
         var restarted = engine.ExecuteScan(project,
             new Dictionary<Guid, bool> { [input.Id] = true },
             TimeSpan.FromMilliseconds(150));
