@@ -746,7 +746,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
         {
             Name = ProjectName,
             Blocks = Blocks.ToList(),
-            Connections = Connections.ToList()
+            Connections = Connections.ToList(),
+            Tags = Tags.ToList()
         };
         var tagErrors = new ProjectValidator().Validate(project)
             .Where(issue => issue.Code.StartsWith("TAG", StringComparison.Ordinal))
