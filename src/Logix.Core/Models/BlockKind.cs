@@ -8,5 +8,11 @@ public enum BlockKind
     Or,
     Not,
     TimerOnDelay,
-    Counter
+    Counter,
+    RealConstant,
+    RealOutput,
+    Add,
+    Subtract,
+    Multiply,
+    Divide
 }
