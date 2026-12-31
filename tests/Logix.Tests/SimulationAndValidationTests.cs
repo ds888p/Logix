@@ -2,6 +2,7 @@ using Logix.Core.Definitions;
 using Logix.Core.Models;
 using Logix.Core.Validation;
 using Logix.Simulator;
+using Xunit;
 
 namespace Logix.Tests;
 
