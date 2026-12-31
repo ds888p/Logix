@@ -53,12 +53,13 @@ Planned modules, to be introduced when their first implementation is ready:
 - Share a central block/port definition catalog between the editor and domain layer.
 - Validate block references, port directions, data types, duplicate connections and single-driver inputs.
 - Simulate combinational Boolean Input, AND, OR, NOT and Output blocks without hardware.
+- Execute TON timers and CTU counters during periodic scan-cycle simulation.
 - Start and stop live simulation from the desktop workspace.
 - Toggle digital input blocks while simulation is running and immediately recompute the circuit.
 - Display HIGH/LOW states on blocks and highlight energized connections.
 - Detect invalid connections and combinational cycles before executing a simulation.
 
-The simulator now has a deterministic scan-cycle wrapper. The desktop UI still uses direct event-driven simulation and is not yet connected to a periodic scan scheduler. TON timers are supported by scan-cycle execution. Each TON block stores its preset duration in the project and its accumulated time/output in runtime-only state. Counters remain present in the block catalog but are not yet simulated. The desktop live-simulation UI has not yet been connected to the scan-cycle engine.
+The simulator runs deterministic PLC-style scan cycles, and the desktop UI executes a scan every 50 ms while simulation is active. TON timers accumulate elapsed scan time and reset when their input goes low. CTU counters increment on each rising edge of CU, reset while R is high, and activate Q when the configured preset count is reached. TON and CTU presets are stored in the project; accumulated timer time and counter state remain runtime-only. The live editor displays signal states and current counter values.
 
 ## Build
 
