@@ -102,6 +102,20 @@ public sealed class SimulationEngine
                 numericOutputValues[block.Id] = input;
                 numericValues[(block.Id, "in")] = input;
             }
+
+            bool? comparisonOutput = block.Kind switch
+            {
+                BlockKind.GreaterThan => ReadNumericInput("in1") > ReadNumericInput("in2"),
+                BlockKind.GreaterOrEqual => ReadNumericInput("in1") >= ReadNumericInput("in2"),
+                BlockKind.LessThan => ReadNumericInput("in1") < ReadNumericInput("in2"),
+                BlockKind.LessOrEqual => ReadNumericInput("in1") <= ReadNumericInput("in2"),
+                BlockKind.Equal => ReadNumericInput("in1") == ReadNumericInput("in2"),
+                BlockKind.NotEqual => ReadNumericInput("in1") != ReadNumericInput("in2"),
+                _ => null
+            };
+
+            if (comparisonOutput is { } booleanValue)
+                values[(block.Id, "out")] = booleanValue;
         }
 
         foreach (var blockId in orderResult.Order!)
@@ -118,7 +132,9 @@ public sealed class SimulationEngine
             }
 
             if (block.Kind is BlockKind.RealConstant or BlockKind.RealOutput or
-                BlockKind.Add or BlockKind.Subtract or BlockKind.Multiply or BlockKind.Divide)
+                BlockKind.Add or BlockKind.Subtract or BlockKind.Multiply or BlockKind.Divide or
+                BlockKind.GreaterThan or BlockKind.GreaterOrEqual or BlockKind.LessThan or
+                BlockKind.LessOrEqual or BlockKind.Equal or BlockKind.NotEqual)
                 continue;
 
             bool output;
