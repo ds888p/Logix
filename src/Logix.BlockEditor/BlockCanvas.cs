@@ -16,7 +16,8 @@ public sealed class BlockCanvas : FrameworkElement
 {
     private const double GridSize = 24;
     private const double BlockWidth = 172;
-    private const double BlockHeight = 82;
+    private const double BlockHeight = 96;
+    private const double PortRadius = 6;
 
     private static readonly Brush BackgroundBrush = Freeze(new SolidColorBrush(Color.FromRgb(24, 29, 37)));
     private static readonly Brush GridBrush = Freeze(new SolidColorBrush(Color.FromRgb(42, 49, 60)));
@@ -26,9 +27,12 @@ public sealed class BlockCanvas : FrameworkElement
     private static readonly Brush TextBrush = Brushes.White;
     private static readonly Brush MutedTextBrush = Freeze(new SolidColorBrush(Color.FromRgb(174, 186, 201)));
     private static readonly Brush PortBrush = Freeze(new SolidColorBrush(Color.FromRgb(113, 190, 255)));
+    private static readonly Brush InputPortBrush = Freeze(new SolidColorBrush(Color.FromRgb(91, 201, 151)));
+    private static readonly Brush PendingPortBrush = Freeze(new SolidColorBrush(Color.FromRgb(255, 190, 92)));
     private static readonly Pen GridPen = MakePen(GridBrush, 1);
     private static readonly Pen WirePen = MakePen(Freeze(new SolidColorBrush(Color.FromRgb(113, 190, 255))), 2);
     private static readonly Pen PortPen = MakePen(Freeze(new SolidColorBrush(Color.FromRgb(24, 29, 37))), 1);
+    private static readonly Pen PreviewWirePen = MakePen(PendingPortBrush, 2, DashStyles.Dash);
     private static readonly Typeface Typeface = new("Segoe UI");
 
     private double _zoom = 1;
@@ -37,6 +41,8 @@ public sealed class BlockCanvas : FrameworkElement
     private Point _dragOffset;
     private bool _isPanning;
     private Point _lastPointer;
+    private Point _pointerPosition;
+    private PortHit? _pendingSource;
 
     public static readonly DependencyProperty BlocksProperty =
         DependencyProperty.Register(
@@ -130,6 +136,9 @@ public sealed class BlockCanvas : FrameworkElement
         DrawGrid(drawingContext);
         DrawConnections(drawingContext);
 
+        if (_pendingSource is { } pending)
+            DrawWire(drawingContext, pending.Position, ToWorld(_pointerPosition), PreviewWirePen);
+
         if (Blocks is not null)
         {
             foreach (var block in Blocks)
@@ -169,24 +178,9 @@ public sealed class BlockCanvas : FrameworkElement
                 !lookup.TryGetValue(connection.TargetBlockId, out var target))
                 continue;
 
-            var start = new Point(source.X + BlockWidth, source.Y + BlockHeight / 2);
-            var end = new Point(target.X, target.Y + BlockHeight / 2);
-            var handle = Math.Max(36, Math.Abs(end.X - start.X) * 0.45);
-
-            var geometry = new StreamGeometry();
-            using (var context = geometry.Open())
-            {
-                context.BeginFigure(start, false, false);
-                context.BezierTo(
-                    new Point(start.X + handle, start.Y),
-                    new Point(end.X - handle, end.Y),
-                    end,
-                    true,
-                    false);
-            }
-
-            geometry.Freeze();
-            dc.DrawGeometry(null, WirePen, geometry);
+            var start = GetPortPosition(source, connection.SourcePort, isOutput: true);
+            var end = GetPortPosition(target, connection.TargetPort, isOutput: false);
+            DrawWire(dc, start, end, WirePen);
         }
     }
 
@@ -202,11 +196,107 @@ public sealed class BlockCanvas : FrameworkElement
             new Rect(block.X, block.Y + 19, BlockWidth, 10));
 
         DrawText(dc, block.Name, 12, TextBrush, new Point(block.X + 12, block.Y + 7));
-        DrawText(dc, block.Kind.ToString(), 11, MutedTextBrush, new Point(block.X + 12, block.Y + 43));
+        DrawText(dc, block.Kind.ToString(), 11, MutedTextBrush, new Point(block.X + 12, block.Y + 47));
 
-        dc.DrawEllipse(PortBrush, PortPen, new Point(block.X, block.Y + BlockHeight / 2), 5, 5);
-        dc.DrawEllipse(PortBrush, PortPen, new Point(block.X + BlockWidth, block.Y + BlockHeight / 2), 5, 5);
+        foreach (var port in GetInputPorts(block.Kind))
+            DrawPort(dc, GetPortPosition(block, port, isOutput: false), InputPortBrush);
+
+        foreach (var port in GetOutputPorts(block.Kind))
+            DrawPort(dc, GetPortPosition(block, port, isOutput: true), PortBrush);
     }
+
+    private static void DrawWire(DrawingContext dc, Point start, Point end, Pen pen)
+    {
+        var handle = Math.Max(36, Math.Abs(end.X - start.X) * 0.45);
+        var geometry = new StreamGeometry();
+        using (var context = geometry.Open())
+        {
+            context.BeginFigure(start, false, false);
+            context.BezierTo(new Point(start.X + handle, start.Y),
+                new Point(end.X - handle, end.Y), end, true, false);
+        }
+        geometry.Freeze();
+        dc.DrawGeometry(null, pen, geometry);
+    }
+
+    private static void DrawPort(DrawingContext dc, Point position, Brush brush)
+        => dc.DrawEllipse(brush, PortPen, position, PortRadius, PortRadius);
+
+    private static IReadOnlyList<string> GetInputPorts(BlockKind kind) => kind switch
+    {
+        BlockKind.Input => Array.Empty<string>(),
+        BlockKind.And or BlockKind.Or => new[] { "in1", "in2" },
+        _ => new[] { "in" }
+    };
+
+    private static IReadOnlyList<string> GetOutputPorts(BlockKind kind) =>
+        kind == BlockKind.Output ? Array.Empty<string>() : new[] { "out" };
+
+    private static Point GetPortPosition(BlockNode block, string port, bool isOutput)
+    {
+        var ports = isOutput ? GetOutputPorts(block.Kind) : GetInputPorts(block.Kind);
+        var index = 0;
+        for (var i = 0; i < ports.Count; i++)
+            if (ports[i] == port) { index = i; break; }
+
+        var count = Math.Max(1, ports.Count);
+        var y = block.Y + BlockHeight * (index + 1) / (count + 1);
+        return new Point(isOutput ? block.X + BlockWidth : block.X, y);
+    }
+
+    private PortHit? HitTestPort(Point worldPoint)
+    {
+        if (Blocks is null) return null;
+        for (var i = Blocks.Count - 1; i >= 0; i--)
+        {
+            var block = Blocks[i];
+            foreach (var port in GetOutputPorts(block.Kind))
+            {
+                var position = GetPortPosition(block, port, true);
+                if ((position - worldPoint).Length <= PortRadius + 5)
+                    return new PortHit(block, port, true, position);
+            }
+            foreach (var port in GetInputPorts(block.Kind))
+            {
+                var position = GetPortPosition(block, port, false);
+                if ((position - worldPoint).Length <= PortRadius + 5)
+                    return new PortHit(block, port, false, position);
+            }
+        }
+        return null;
+    }
+
+    private void HandlePortClick(PortHit hit)
+    {
+        if (hit.IsOutput)
+        {
+            _pendingSource = hit;
+            SelectedBlock = hit.Block;
+            return;
+        }
+
+        if (_pendingSource is not { } source || Connections is null ||
+            source.Block.Id == hit.Block.Id)
+            return;
+
+        // Each input accepts one source. A new connection replaces the old one.
+        foreach (var old in Connections.Where(c =>
+                     c.TargetBlockId == hit.Block.Id && c.TargetPort == hit.Port).ToArray())
+            Connections.Remove(old);
+
+        Connections.Add(new BlockConnection
+        {
+            SourceBlockId = source.Block.Id,
+            SourcePort = source.Port,
+            TargetBlockId = hit.Block.Id,
+            TargetPort = hit.Port
+        });
+
+        SelectedBlock = hit.Block;
+        _pendingSource = null;
+    }
+
+    private readonly record struct PortHit(BlockNode Block, string Port, bool IsOutput, Point Position);
 
     private void DrawText(DrawingContext dc, string text, double size, Brush brush, Point origin)
     {
@@ -245,9 +335,21 @@ public sealed class BlockCanvas : FrameworkElement
         Focus();
         var pointer = e.GetPosition(this);
         var world = ToWorld(pointer);
-        var block = HitTestBlock(world);
+        var port = HitTestPort(world);
 
+        if (port is { } hit)
+        {
+            HandlePortClick(hit);
+            e.Handled = true;
+            InvalidateVisual();
+            base.OnMouseLeftButtonDown(e);
+            return;
+        }
+
+        var block = HitTestBlock(world);
         SetCurrentValue(SelectedBlockProperty, block);
+        if (block is null)
+            _pendingSource = null;
 
         if (block is not null)
         {
@@ -264,6 +366,7 @@ public sealed class BlockCanvas : FrameworkElement
     protected override void OnMouseMove(MouseEventArgs e)
     {
         var pointer = e.GetPosition(this);
+        _pointerPosition = pointer;
 
         if (_isPanning)
         {
@@ -279,8 +382,23 @@ public sealed class BlockCanvas : FrameworkElement
             _draggingBlock.Y = Math.Round((world.Y - _dragOffset.Y) / 12) * 12;
             InvalidateVisual();
         }
+        else if (_pendingSource is not null)
+        {
+            InvalidateVisual();
+        }
 
         base.OnMouseMove(e);
+    }
+
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        if (e.Key == Key.Escape && _pendingSource is not null)
+        {
+            _pendingSource = null;
+            InvalidateVisual();
+            e.Handled = true;
+        }
+        base.OnKeyDown(e);
     }
 
     protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e)
