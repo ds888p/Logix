@@ -61,6 +61,19 @@ public sealed class BlockCanvas : FrameworkElement
             typeof(BlockCanvas),
             new FrameworkPropertyMetadata(null, OnSceneCollectionChanged));
 
+    public static readonly DependencyProperty BlockVisualRevisionProperty =
+        DependencyProperty.Register(
+            nameof(BlockVisualRevision),
+            typeof(int),
+            typeof(BlockCanvas),
+            new FrameworkPropertyMetadata(0, OnSimulationValuesChanged));
+
+    public int BlockVisualRevision
+    {
+        get => (int)GetValue(BlockVisualRevisionProperty);
+        set => SetValue(BlockVisualRevisionProperty, value);
+    }
+
     public static readonly DependencyProperty SimulationValuesProperty =
         DependencyProperty.Register(
             nameof(SimulationValues),
@@ -284,8 +297,14 @@ public sealed class BlockCanvas : FrameworkElement
         dc.DrawRectangle(BlockHeaderBrush, null,
             new Rect(block.X, block.Y + 19, BlockWidth, 10));
 
-        DrawText(dc, string.IsNullOrWhiteSpace(block.TagName) ? block.Name : block.TagName,
-            12, TextBrush, new Point(block.X + 12, block.Y + 7));
+        var isProjectTagBlock = block.Kind is
+            BlockKind.BooleanTagRead or BlockKind.BooleanTagWrite or
+            BlockKind.IntegerTagRead or BlockKind.IntegerTagWrite or
+            BlockKind.RealTagRead or BlockKind.RealTagWrite;
+        var headerText = isProjectTagBlock && !string.IsNullOrWhiteSpace(block.ReferencedTagName)
+            ? block.ReferencedTagName
+            : string.IsNullOrWhiteSpace(block.TagName) ? block.Name : block.TagName;
+        DrawText(dc, headerText, 12, TextBrush, new Point(block.X + 12, block.Y + 7));
         DrawText(dc, block.Kind.ToString(), 11, MutedTextBrush, new Point(block.X + 12, block.Y + 47));
 
         if (block.Kind == BlockKind.RealOutput && NumericOutputValues is not null &&
