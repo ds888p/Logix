@@ -43,7 +43,8 @@ public static class BlockDefinitionCatalog
             ]),
             [BlockKind.Counter] = new(BlockKind.Counter, "Counter",
             [
-                Port("in", "CU", BlockPortDirection.Input, BlockDataType.Boolean),
+                Port("cu", "CU", BlockPortDirection.Input, BlockDataType.Boolean),
+                Port("r", "R", BlockPortDirection.Input, BlockDataType.Boolean),
                 Port("out", "Q", BlockPortDirection.Output, BlockDataType.Boolean)
             ])
         };
