@@ -2,13 +2,13 @@
 
 Logix is an experimental, block-based PLC engineering environment.
 
-The initial product direction is:
+The product direction is:
 
 - A Windows desktop engineering application.
 - A visual function-block editor.
-- An offline simulator that shares the same execution semantics as the controller runtime.
+- An offline simulator that shares execution semantics with the controller runtime.
 - An STM32-based controller running a compact, validated binary program format.
-- Online monitoring and controller communication in later milestones.
+- Online monitoring and controller communication.
 
 ## Technology baseline
 
@@ -27,19 +27,22 @@ The initial product direction is:
 
 ## Repository layout
 
+Current projects:
+
 ```text
 src/
   Logix.App/          WPF desktop application
-  Logix.Core/         Domain models and project format
-  Logix.BlockEditor/  Visual block editing surface
-  Logix.Simulator/    Offline simulation engine
-  Logix.Protocol/     Controller protocol and binary program format
-tests/
-  Logix.Core.Tests/
-  Logix.Simulator.Tests/
+  Logix.Core/         Domain models and project file service
+  Logix.BlockEditor/  Custom visual block editing surface
 docs/
   architecture/
 ```
+
+Planned modules, to be introduced when their first implementation is ready:
+
+- `Logix.Simulator`: offline simulation engine.
+- `Logix.Protocol`: controller communication and binary program format.
+- Test projects for core, editor behavior, and simulation.
 
 ## First milestone
 
@@ -47,27 +50,30 @@ The first milestone is a usable desktop shell with a basic block workspace:
 
 - Add basic logic blocks from a palette.
 - Move blocks on a zoomable and pannable canvas.
+- Select and delete blocks.
 - Save and reopen a project.
 - Keep the domain model independent of WPF.
 - Establish the project file version from the beginning.
 
-Simulation, wiring interactions, controller communication, and firmware upload are deliberately staged after the editor foundation.
+Interactive wiring, simulation, controller communication, and firmware upload are deliberately staged after the editor foundation.
 
 ## Build
 
 Requirements:
 
 - Windows
-- .NET 11 SDK
+- .NET 11 SDK (11.0.101 or a later 11.0 servicing SDK)
 - Visual Studio 2026 with the .NET desktop development workload, or the .NET CLI
 
-Build the solution:
+Build and run:
 
 ```powershell
-dotnet restore
-dotnet build
+dotnet restore Logix.sln
+dotnet build Logix.sln
 dotnet run --project src/Logix.App/Logix.App.csproj
 ```
+
+A Windows GitHub Actions workflow builds the solution on pushes and pull requests.
 
 ## Status
 
