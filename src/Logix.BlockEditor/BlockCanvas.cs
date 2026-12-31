@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
 using Logix.Core.Models;
+using Logix.Core.Definitions;
 
 namespace Logix.BlockEditor;
 
@@ -224,15 +225,11 @@ public sealed class BlockCanvas : FrameworkElement
     private static void DrawPort(DrawingContext dc, Point position, Brush brush)
         => dc.DrawEllipse(brush, PortPen, position, PortRadius, PortRadius);
 
-    private static IReadOnlyList<string> GetInputPorts(BlockKind kind) => kind switch
-    {
-        BlockKind.Input => Array.Empty<string>(),
-        BlockKind.And or BlockKind.Or => new[] { "in1", "in2" },
-        _ => new[] { "in" }
-    };
+    private static IReadOnlyList<string> GetInputPorts(BlockKind kind) =>
+        BlockDefinitionCatalog.Get(kind).Inputs.Select(port => port.Id).ToArray();
 
     private static IReadOnlyList<string> GetOutputPorts(BlockKind kind) =>
-        kind == BlockKind.Output ? Array.Empty<string>() : new[] { "out" };
+        BlockDefinitionCatalog.Get(kind).Outputs.Select(port => port.Id).ToArray();
 
     private static Point GetPortPosition(BlockNode block, string port, bool isOutput)
     {
