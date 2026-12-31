@@ -98,9 +98,11 @@ public sealed class BlockCanvas : FrameworkElement
         return brush;
     }
 
-    private static Pen MakePen(Brush brush, double thickness)
+    private static Pen MakePen(Brush brush, double thickness, DashStyle? dashStyle = null)
     {
         var pen = new Pen(brush, thickness);
+        if (dashStyle is not null)
+            pen.DashStyle = dashStyle;
         if (pen.CanFreeze)
             pen.Freeze();
         return pen;
