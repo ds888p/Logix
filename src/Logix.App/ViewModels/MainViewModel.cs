@@ -32,6 +32,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private string _tagNameText = string.Empty;
     private string _tagNameValidationMessage = string.Empty;
     private ProjectTag? _selectedTag;
+    private ProjectTag? _selectedProjectTag;
     private string _tagValueText = string.Empty;
     private string _tagValidationMessage = string.Empty;
     private IReadOnlyDictionary<Guid, double> _numericOutputValues = new Dictionary<Guid, double>();
@@ -50,6 +51,22 @@ public sealed class MainViewModel : INotifyPropertyChanged
     public ObservableCollection<IntegerInputViewModel> IntegerInputs { get; } = [];
     public ObservableCollection<ProjectTag> Tags { get; } = [];
     public IReadOnlyList<BlockDataType> TagDataTypes { get; } = Enum.GetValues<BlockDataType>();
+    public IReadOnlyList<ProjectTag> AvailableProjectTags => SelectedBlock is null
+        ? Array.Empty<ProjectTag>()
+        : Tags.Where(tag => tag.DataType == GetRequiredTagType(SelectedBlock.Kind)).ToArray();
+
+    public ProjectTag? SelectedProjectTag
+    {
+        get => _selectedProjectTag;
+        set
+        {
+            if (ReferenceEquals(_selectedProjectTag, value)) return;
+            _selectedProjectTag = value;
+            if (SelectedBlock is not null && IsTagAccessBlock(SelectedBlock.Kind))
+                SelectedBlock.ReferencedTagName = value?.Name ?? string.Empty;
+            OnPropertyChanged();
+        }
+    }
 
     public ProjectTag? SelectedTag
     {
@@ -192,7 +209,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
             OnPropertyChanged(nameof(IsCounterSelected));
             OnPropertyChanged(nameof(IsRealConstantSelected));
             OnPropertyChanged(nameof(IsIntegerConstantSelected));
-            OnPropertyChanged(nameof(IsIoBlockSelected));
+            OnPropertyChanged(nameof(IsIoBlockSelected));\n            OnPropertyChanged(nameof(IsTagAccessBlockSelected));\n            OnPropertyChanged(nameof(AvailableProjectTags));
             TimerPresetValidationMessage = string.Empty;
             CounterPresetValidationMessage = string.Empty;
             TimerPresetText = value?.Kind == BlockKind.TimerOnDelay
@@ -226,6 +243,36 @@ public sealed class MainViewModel : INotifyPropertyChanged
     public bool IsIntegerConstantSelected => SelectedBlock?.Kind == BlockKind.IntegerConstant;
 
     public bool IsIoBlockSelected => SelectedBlock is not null && IsPhysicalIoBlock(SelectedBlock.Kind);
+
+    public bool IsTagAccessBlockSelected => SelectedBlock is not null && IsTagAccessBlock(SelectedBlock.Kind);
+
+    private static bool IsTagAccessBlock(BlockKind kind) => kind is
+        BlockKind.BooleanTagRead or BlockKind.BooleanTagWrite or
+        BlockKind.IntegerTagRead or BlockKind.IntegerTagWrite or
+        BlockKind.RealTagRead or BlockKind.RealTagWrite;
+
+    private static BlockDataType GetRequiredTagType(BlockKind kind) => kind switch
+    {
+        BlockKind.BooleanTagRead or BlockKind.BooleanTagWrite => BlockDataType.Boolean,
+        BlockKind.IntegerTagRead or BlockKind.IntegerTagWrite => BlockDataType.Integer,
+        BlockKind.RealTagRead or BlockKind.RealTagWrite => BlockDataType.Real,
+        _ => throw new ArgumentOutOfRangeException(nameof(kind))
+    };
+
+    private void RefreshSelectedProjectTag()
+    {
+        var match = SelectedBlock is not null && IsTagAccessBlock(SelectedBlock.Kind)
+            ? Tags.FirstOrDefault(tag =>
+                tag.DataType == GetRequiredTagType(SelectedBlock.Kind) &&
+                string.Equals(tag.Name, SelectedBlock.ReferencedTagName, StringComparison.OrdinalIgnoreCase))
+            : null;
+        if (!ReferenceEquals(_selectedProjectTag, match))
+        {
+            _selectedProjectTag = match;
+            OnPropertyChanged(nameof(SelectedProjectTag));
+        }
+        OnPropertyChanged(nameof(AvailableProjectTags));
+    }
 
     public string TagNameText
     {
