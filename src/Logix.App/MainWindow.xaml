@@ -150,7 +150,7 @@
                                Foreground="{StaticResource SecondaryText}"
                                Margin="2,4,2,18" />
 
-                    <TextBlock Text="PROJECT TAGS" FontSize="11" FontWeight="Bold"
+                    <TextBlock Text="PROJECT TAGS · INITIAL VALUES" FontSize="11" FontWeight="Bold"
                                Foreground="{StaticResource SecondaryText}" Margin="2,0,2,7" />
                     <DataGrid ItemsSource="{Binding Tags}" SelectedItem="{Binding SelectedTag, Mode=TwoWay}"
                               AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False"
@@ -158,7 +158,28 @@
                               SelectionMode="Single" Margin="0,0,0,6">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="*" />
-                            <DataGridTextColumn Header="Type" Binding="{Binding DataType}" Width="85" />
+                            <DataGridTextColumn Header="Type" Binding="{Binding DataType}" Width="70" />
+                            <DataGridTemplateColumn Header="Initial" Width="75">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding InitialBooleanValue}">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Text" Value="{Binding InitialBooleanValue}" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding DataType}" Value="Integer">
+                                                            <Setter Property="Text" Value="{Binding InitialIntegerValue}" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding DataType}" Value="Real">
+                                                            <Setter Property="Text" Value="{Binding InitialRealValue, StringFormat=F3}" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
                         </DataGrid.Columns>
                     </DataGrid>
                     <DockPanel Margin="0,0,0,8">
