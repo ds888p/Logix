@@ -19,6 +19,7 @@ The product direction is:
 | Architecture | MVVM-oriented, modular solution |
 | Editor rendering | Custom WPF drawing surface |
 | Project format | Versioned JSON |
+| Simulator | Independent .NET class library |
 | Controller family | STM32F4 (prototype target) |
 | Controller firmware | C/C++ |
 | Controller program format | Versioned binary format |
@@ -27,35 +28,32 @@ The product direction is:
 
 ## Repository layout
 
-Current projects:
-
 ```text
 src/
   Logix.App/          WPF desktop application
-  Logix.Core/         Domain models and project file service
+  Logix.Core/         Domain models, block definitions, validation and project files
   Logix.BlockEditor/  Custom visual block editing surface
-docs/
-  architecture/
+  Logix.Simulator/    Offline Boolean simulation engine
 ```
 
 Planned modules, to be introduced when their first implementation is ready:
 
-- `Logix.Simulator`: offline simulation engine.
 - `Logix.Protocol`: controller communication and binary program format.
 - Test projects for core, editor behavior, and simulation.
 
-## First milestone
-
-The first milestone is a usable desktop shell with a basic block workspace:
+## Current capabilities
 
 - Add basic logic blocks from a palette.
 - Move blocks on a zoomable and pannable canvas.
 - Select and delete blocks.
 - Save and reopen a project.
-- Keep the domain model independent of WPF.
-- Establish the project file version from the beginning.
+- Connect output ports to input ports.
+- Share a central block/port definition catalog between the editor and domain layer.
+- Validate block references, port directions, data types, duplicate connections and single-driver inputs.
+- Simulate combinational Boolean Input, AND, OR, NOT and Output blocks without hardware.
+- Detect combinational cycles before executing a simulation.
 
-Interactive wiring, simulation, controller communication, and firmware upload are deliberately staged after the editor foundation.
+Timers and counters are present in the block catalog but are not yet simulated. Their scan-cycle and state-retention semantics will be implemented separately.
 
 ## Build
 
@@ -77,4 +75,4 @@ A Windows GitHub Actions workflow builds the solution on pushes and pull request
 
 ## Status
 
-Early development. The project file format and runtime semantics are not yet stable.
+Early development. The project file format and runtime semantics are not yet stable. The simulator currently supports combinational Boolean logic only.
