@@ -82,6 +82,20 @@ public sealed class BlockCanvas : FrameworkElement
             typeof(BlockCanvas),
             new FrameworkPropertyMetadata(null, OnSimulationValuesChanged));
 
+    public static readonly DependencyProperty IntegerValuesProperty =
+        DependencyProperty.Register(
+            nameof(IntegerValues),
+            typeof(IReadOnlyDictionary<(Guid BlockId, string PortId), long>),
+            typeof(BlockCanvas),
+            new FrameworkPropertyMetadata(null, OnSimulationValuesChanged));
+
+    public static readonly DependencyProperty IntegerOutputValuesProperty =
+        DependencyProperty.Register(
+            nameof(IntegerOutputValues),
+            typeof(IReadOnlyDictionary<Guid, long>),
+            typeof(BlockCanvas),
+            new FrameworkPropertyMetadata(null, OnSimulationValuesChanged));
+
     public static readonly DependencyProperty NumericOutputValuesProperty =
         DependencyProperty.Register(
             nameof(NumericOutputValues),
@@ -112,6 +126,18 @@ public sealed class BlockCanvas : FrameworkElement
     {
         get => (IReadOnlyDictionary<Guid, double>?)GetValue(NumericOutputValuesProperty);
         set => SetValue(NumericOutputValuesProperty, value);
+    }
+
+    public IReadOnlyDictionary<(Guid BlockId, string PortId), long>? IntegerValues
+    {
+        get => (IReadOnlyDictionary<(Guid BlockId, string PortId), long>?)GetValue(IntegerValuesProperty);
+        set => SetValue(IntegerValuesProperty, value);
+    }
+
+    public IReadOnlyDictionary<Guid, long>? IntegerOutputValues
+    {
+        get => (IReadOnlyDictionary<Guid, long>?)GetValue(IntegerOutputValuesProperty);
+        set => SetValue(IntegerOutputValuesProperty, value);
     }
 
     public static readonly DependencyProperty SelectedBlockProperty =
@@ -273,6 +299,20 @@ public sealed class BlockCanvas : FrameworkElement
                  NumericValues.TryGetValue((block.Id, "out"), out var numericValue))
         {
             DrawText(dc, numericValue.ToString("G6", CultureInfo.InvariantCulture), 10,
+                ActiveSignalBrush, new Point(block.X + 12, block.Y + 69));
+        }
+        else if (block.Kind == BlockKind.IntegerOutput && IntegerOutputValues is not null &&
+            IntegerOutputValues.TryGetValue(block.Id, out var integerOutput))
+        {
+            DrawText(dc, integerOutput.ToString(CultureInfo.InvariantCulture), 10,
+                ActiveSignalBrush, new Point(block.X + 12, block.Y + 69));
+        }
+        else if (block.Kind == BlockKind.IntegerConstant or BlockKind.IntegerAdd or
+                 BlockKind.IntegerSubtract or BlockKind.IntegerMultiply or BlockKind.IntegerDivide &&
+                 IntegerValues is not null &&
+                 IntegerValues.TryGetValue((block.Id, "out"), out var integerValue))
+        {
+            DrawText(dc, integerValue.ToString(CultureInfo.InvariantCulture), 10,
                 ActiveSignalBrush, new Point(block.X + 12, block.Y + 69));
         }
         else if (block.Kind == BlockKind.Counter && CounterValues is not null &&
