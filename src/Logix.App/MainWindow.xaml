@@ -72,6 +72,12 @@
                             <Button Content="＋  Counter" Command="{Binding AddBlockCommand}" CommandParameter="Counter" HorizontalContentAlignment="Left" />
 
                             <TextBlock Text="Numeric" FontWeight="SemiBold" Margin="4,16,4,5" />
+                            <Button Content="＋  Integer Constant" Command="{Binding AddBlockCommand}" CommandParameter="IntegerConstant" HorizontalContentAlignment="Left" />
+                            <Button Content="＋  Integer Output" Command="{Binding AddBlockCommand}" CommandParameter="IntegerOutput" HorizontalContentAlignment="Left" />
+                            <Button Content="＋  IADD" Command="{Binding AddBlockCommand}" CommandParameter="IntegerAdd" HorizontalContentAlignment="Left" />
+                            <Button Content="＋  ISUB" Command="{Binding AddBlockCommand}" CommandParameter="IntegerSubtract" HorizontalContentAlignment="Left" />
+                            <Button Content="＋  IMUL" Command="{Binding AddBlockCommand}" CommandParameter="IntegerMultiply" HorizontalContentAlignment="Left" />
+                            <Button Content="＋  IDIV" Command="{Binding AddBlockCommand}" CommandParameter="IntegerDivide" HorizontalContentAlignment="Left" />
                             <Button Content="＋  Real Constant" Command="{Binding AddBlockCommand}" CommandParameter="RealConstant" HorizontalContentAlignment="Left" />
                             <Button Content="＋  Real Output" Command="{Binding AddBlockCommand}" CommandParameter="RealOutput" HorizontalContentAlignment="Left" />
                             <Button Content="＋  ADD" Command="{Binding AddBlockCommand}" CommandParameter="Add" HorizontalContentAlignment="Left" />
@@ -85,6 +91,13 @@
                             <Button Content="＋  Less or equal (&lt;=)" Command="{Binding AddBlockCommand}" CommandParameter="LessOrEqual" HorizontalContentAlignment="Left" />
                             <Button Content="＋  Equal (=)" Command="{Binding AddBlockCommand}" CommandParameter="Equal" HorizontalContentAlignment="Left" />
                             <Button Content="＋  Not equal (&lt;&gt;)" Command="{Binding AddBlockCommand}" CommandParameter="NotEqual" HorizontalContentAlignment="Left" />
+                            <TextBlock Text="Integer comparisons" FontWeight="SemiBold" Margin="4,16,4,5" />
+                            <Button Content="＋  Integer greater than" Command="{Binding AddBlockCommand}" CommandParameter="IntegerGreaterThan" HorizontalContentAlignment="Left" />
+                            <Button Content="＋  Integer greater or equal" Command="{Binding AddBlockCommand}" CommandParameter="IntegerGreaterOrEqual" HorizontalContentAlignment="Left" />
+                            <Button Content="＋  Integer less than" Command="{Binding AddBlockCommand}" CommandParameter="IntegerLessThan" HorizontalContentAlignment="Left" />
+                            <Button Content="＋  Integer less or equal" Command="{Binding AddBlockCommand}" CommandParameter="IntegerLessOrEqual" HorizontalContentAlignment="Left" />
+                            <Button Content="＋  Integer equal" Command="{Binding AddBlockCommand}" CommandParameter="IntegerEqual" HorizontalContentAlignment="Left" />
+                            <Button Content="＋  Integer not equal" Command="{Binding AddBlockCommand}" CommandParameter="IntegerNotEqual" HorizontalContentAlignment="Left" />
                         </StackPanel>
                     </ScrollViewer>
                 </DockPanel>
@@ -98,7 +111,9 @@
                                     SimulationValues="{Binding SimulationValues}"
                                     CounterValues="{Binding CounterValues}"
                                     NumericValues="{Binding NumericValues}"
-                                    NumericOutputValues="{Binding NumericOutputValues}" />
+                                    NumericOutputValues="{Binding NumericOutputValues}"
+                                    IntegerValues="{Binding IntegerValues}"
+                                    IntegerOutputValues="{Binding IntegerOutputValues}" />
                 <Border HorizontalAlignment="Center"
                         VerticalAlignment="Top"
                         Margin="0,12,0,0"
@@ -214,6 +229,26 @@
                         <TextBox Text="{Binding NumericValueText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                  MinWidth="80" Margin="0,5,0,0" />
                         <TextBlock Text="{Binding NumericValueValidationMessage}"
+                                   Foreground="#E6A15A"
+                                   TextWrapping="Wrap"
+                                   Margin="0,5,0,0" />
+                    </StackPanel>
+
+                    <StackPanel Margin="0,0,0,14">
+                        <StackPanel.Style>
+                            <Style TargetType="StackPanel">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsIntegerConstantSelected}" Value="True">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </StackPanel.Style>
+                        <TextBlock Text="Integer constant value" Foreground="{StaticResource SecondaryText}" />
+                        <TextBox Text="{Binding IntegerValueText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                 MinWidth="80" Margin="0,5,0,0" />
+                        <TextBlock Text="{Binding IntegerValueValidationMessage}"
                                    Foreground="#E6A15A"
                                    TextWrapping="Wrap"
                                    Margin="0,5,0,0" />
