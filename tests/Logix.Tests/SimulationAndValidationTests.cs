@@ -480,6 +480,52 @@ public sealed class ProjectValidatorTests
     private readonly ProjectValidator _validator = new();
 
     [Fact]
+    public void Valid_io_tag_names_are_accepted()
+    {
+        var project = new BlockProject
+        {
+            Blocks =
+            [
+                new BlockNode { Kind = BlockKind.Input, TagName = "Start_Button" },
+                new BlockNode { Kind = BlockKind.Output, TagName = "Motor1" },
+                new BlockNode { Kind = BlockKind.RealInput, TagName = "_Temperature2" }
+            ]
+        };
+
+        Assert.DoesNotContain(_validator.Validate(project), issue => issue.Code.StartsWith("TAG"));
+    }
+
+    [Theory]
+    [InlineData("2Motor")]
+    [InlineData("Motor-Run")]
+    [InlineData("Motor Run")]
+    [InlineData("Motor.Run")]
+    public void Invalid_io_tag_names_are_rejected(string tagName)
+    {
+        var project = new BlockProject
+        {
+            Blocks = [new BlockNode { Kind = BlockKind.Output, TagName = tagName }]
+        };
+
+        Assert.Contains(_validator.Validate(project), issue => issue.Code == "TAG001");
+    }
+
+    [Fact]
+    public void Duplicate_io_tag_names_are_rejected_case_insensitively()
+    {
+        var project = new BlockProject
+        {
+            Blocks =
+            [
+                new BlockNode { Kind = BlockKind.Input, Name = "Start input", TagName = "Start" },
+                new BlockNode { Kind = BlockKind.Output, Name = "Start output", TagName = "start" }
+            ]
+        };
+
+        Assert.Contains(_validator.Validate(project), issue => issue.Code == "TAG002");
+    }
+
+    [Fact]
     public void Duplicate_driver_for_same_input_is_rejected()
     {
         var first = new BlockNode { Kind = BlockKind.Input };
