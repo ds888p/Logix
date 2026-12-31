@@ -33,7 +33,9 @@ public sealed class ScanCycleEngine
     public ScanCycleResult ExecuteScan(
         BlockProject project,
         IReadOnlyDictionary<Guid, bool>? digitalInputs = null,
-        TimeSpan elapsedSincePreviousScan = default)
+        TimeSpan elapsedSincePreviousScan = default,
+        IReadOnlyDictionary<Guid, double>? realInputs = null,
+        IReadOnlyDictionary<Guid, long>? integerInputs = null)
     {
         ArgumentNullException.ThrowIfNull(project);
 
@@ -46,8 +48,16 @@ public sealed class ScanCycleEngine
             ? new Dictionary<Guid, bool>()
             : new Dictionary<Guid, bool>(digitalInputs);
 
+        var realInputSnapshot = realInputs is null
+            ? new Dictionary<Guid, double>()
+            : new Dictionary<Guid, double>(realInputs);
+        var integerInputSnapshot = integerInputs is null
+            ? new Dictionary<Guid, long>()
+            : new Dictionary<Guid, long>(integerInputs);
+
         var simulation = _simulationEngine.ExecuteScan(
-            project, inputSnapshot, RuntimeStates, elapsedSincePreviousScan);
+            project, inputSnapshot, realInputSnapshot, integerInputSnapshot,
+            RuntimeStates, elapsedSincePreviousScan);
         if (!simulation.Succeeded)
             return new ScanCycleResult(CycleCount, ElapsedTime, simulation);
 
