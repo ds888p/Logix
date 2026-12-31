@@ -205,7 +205,8 @@ public sealed class SimulationEngine
                        value;
             }
 
-            if (block.Kind is BlockKind.RealConstant or BlockKind.RealOutput or
+            if (block.Kind is BlockKind.RealInput or BlockKind.IntegerInput or
+                BlockKind.RealConstant or BlockKind.RealOutput or
                 BlockKind.Add or BlockKind.Subtract or BlockKind.Multiply or BlockKind.Divide or
                 BlockKind.GreaterThan or BlockKind.GreaterOrEqual or BlockKind.LessThan or
                 BlockKind.LessOrEqual or BlockKind.Equal or BlockKind.NotEqual or
