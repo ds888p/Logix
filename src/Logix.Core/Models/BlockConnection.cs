@@ -16,4 +16,7 @@ public sealed class BlockConnection
     public Guid TargetBlockId { get; set; }
 
     public string TargetPort { get; set; } = "in";
+
+    /// <summary>Ordered visual junction IDs between the source and target ports.</summary>
+    public List<Guid> JunctionIds { get; set; } = [];
 }
