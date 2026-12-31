@@ -114,11 +114,34 @@ public sealed class ProjectValidator
                     $"Project tag '{referencedTag.Name}' has more than one write block.", block.Id));
         }
 
+        var junctionIds = new HashSet<Guid>();
+        foreach (var junction in project.Junctions ?? [])
+        {
+            if (!junctionIds.Add(junction.Id))
+                issues.Add(new(ValidationSeverity.Error, "WIR001",
+                    $"Duplicate wire junction ID '{junction.Id}'."));
+            if (!double.IsFinite(junction.X) || !double.IsFinite(junction.Y))
+                issues.Add(new(ValidationSeverity.Error, "WIR002",
+                    $"Wire junction '{junction.Id}' has invalid coordinates."));
+        }
+
         var connectedInputs = new HashSet<(Guid BlockId, string PortId)>();
         var duplicateConnections = new HashSet<(Guid Source, string SourcePort, Guid Target, string TargetPort)>();
 
         foreach (var connection in project.Connections)
         {
+            var pathJunctions = new HashSet<Guid>();
+            foreach (var junctionId in connection.JunctionIds ?? [])
+            {
+                if (!junctionIds.Contains(junctionId))
+                    issues.Add(new(ValidationSeverity.Error, "WIR003",
+                        $"Connection references missing wire junction '{junctionId}'.",
+                        ConnectionId: connection.Id));
+                if (!pathJunctions.Add(junctionId))
+                    issues.Add(new(ValidationSeverity.Error, "WIR004",
+                        $"Connection repeats wire junction '{junctionId}'.",
+                        ConnectionId: connection.Id));
+            }
             if (!blocksById.TryGetValue(connection.SourceBlockId, out var source))
             {
                 issues.Add(new(ValidationSeverity.Error, "CON001",
