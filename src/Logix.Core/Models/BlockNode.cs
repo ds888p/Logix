@@ -1,7 +1,7 @@
 namespace Logix.Core.Models;
 
 /// <summary>
-/// A block's persistent position and identity in a Logix project.
+/// A block's persistent position, identity and configuration in a Logix project.
 /// Runtime state is deliberately kept outside this model.
 /// </summary>
 public sealed class BlockNode
@@ -15,4 +15,7 @@ public sealed class BlockNode
     public double X { get; set; }
 
     public double Y { get; set; }
+
+    /// <summary>TON preset duration in milliseconds. Ignored by other block kinds.</summary>
+    public int PresetMilliseconds { get; set; } = 1000;
 }
