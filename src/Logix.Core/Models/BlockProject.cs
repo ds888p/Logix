@@ -12,6 +12,9 @@ public sealed class BlockProject
 
     public List<BlockConnection> Connections { get; set; } = [];
 
+    /// <summary>Visual wire junctions; simulation uses logical connection endpoints only.</summary>
+    public List<WireJunction> Junctions { get; set; } = [];
+
     /// <summary>Project-wide typed variables, persisted with the project.</summary>
     public List<ProjectTag> Tags { get; set; } = [];
 }
