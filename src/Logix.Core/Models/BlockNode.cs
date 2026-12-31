@@ -24,4 +24,7 @@ public sealed class BlockNode
 
     /// <summary>Configured value for RealConstant blocks. Ignored by other kinds.</summary>
     public double NumericValue { get; set; }
+
+    /// <summary>Configured signed 64-bit value for IntegerConstant blocks.</summary>
+    public long IntegerValue { get; set; }
 }
