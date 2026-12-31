@@ -1,3 +1,4 @@
+using Xunit;
 using Logix.Core.Models;
 using Logix.Core.Validation;
 
