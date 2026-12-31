@@ -471,6 +471,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
         CounterValues = new Dictionary<Guid, long>();
         NumericValues = new Dictionary<(Guid, string), double>();
         NumericOutputValues = new Dictionary<Guid, double>();
+        IntegerValues = new Dictionary<(Guid, string), long>();
+        IntegerOutputValues = new Dictionary<Guid, long>();
         SimulationStatus = "Simulation stopped";
         SelectedBlock = null;
         ProjectName = "Untitled";
@@ -504,6 +506,10 @@ public sealed class MainViewModel : INotifyPropertyChanged
         SynchronizeDigitalInputs();
         SimulationValues = new Dictionary<(Guid, string), bool>();
         CounterValues = new Dictionary<Guid, long>();
+        IntegerValues = new Dictionary<(Guid, string), long>();
+        IntegerOutputValues = new Dictionary<Guid, long>();
+        NumericValues = new Dictionary<(Guid, string), double>();
+        NumericOutputValues = new Dictionary<Guid, double>();
         SimulationStatus = "Simulation stopped";
         SelectedBlock = null;
         ProjectName = project.Name;
