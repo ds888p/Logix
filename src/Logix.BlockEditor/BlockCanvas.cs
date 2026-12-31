@@ -256,6 +256,10 @@ public sealed class BlockCanvas : FrameworkElement
 
         if (_pendingSource is { } pending)
             DrawWire(drawingContext, pending.Position, ToWorld(_pointerPosition), PreviewWirePen);
+        else if (_pendingBranchConnection is not null && _pendingBranchJunctionId is { } branchId &&
+                 Junctions?.FirstOrDefault(node => node.Id == branchId) is { } branchNode)
+            DrawWire(drawingContext, new Point(branchNode.X, branchNode.Y),
+                ToWorld(_pointerPosition), PreviewWirePen);
 
         if (Blocks is not null)
         {
