@@ -1,18 +1,22 @@
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.ComponentModel;
+using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using Logix.App.Commands;
 using Logix.Core.Models;
 using Logix.Core.Projects;
 using Logix.Simulator;
+using System.Windows.Threading;
 
 namespace Logix.App.ViewModels;
 
 public sealed class MainViewModel : INotifyPropertyChanged
 {
     private readonly ProjectFileService _projectFileService = new();
-    private readonly SimulationEngine _simulationEngine = new();
+    private readonly ScanCycleEngine _scanCycleEngine = new();
+    private readonly DispatcherTimer _simulationTimer;
+    private long _lastScanTimestamp;
     private BlockNode? _selectedBlock;
     private string _projectName = "Untitled";
     private string _simulationStatus = "Simulation stopped";
@@ -141,6 +145,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
         DeleteSelectedCommand = new RelayCommand(_ => DeleteSelected(), _ => SelectedBlock is not null);
         NewProjectCommand = new RelayCommand(_ => NewProject());
         ToggleSimulationCommand = new RelayCommand(_ => ToggleSimulation());
+        _simulationTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(50) };
+        _simulationTimer.Tick += (_, _) => RunSimulation(ElapsedSinceLastScan());
         Blocks.CollectionChanged += OnBlocksChanged;
         Connections.CollectionChanged += OnConnectionsChanged;
     }
@@ -178,17 +184,36 @@ public sealed class MainViewModel : INotifyPropertyChanged
     {
         if (IsSimulationRunning)
         {
-            IsSimulationRunning = false;
-            SimulationValues = new Dictionary<(Guid, string), bool>();
-            SimulationStatus = "Simulation stopped";
+            StopSimulation();
             return;
         }
 
+        _scanCycleEngine.Reset();
+        _lastScanTimestamp = Stopwatch.GetTimestamp();
         IsSimulationRunning = true;
-        RunSimulation();
+        RunSimulation(TimeSpan.Zero);
+        if (IsSimulationRunning)
+            _simulationTimer.Start();
     }
 
-    private void RunSimulation()
+    private void StopSimulation()
+    {
+        _simulationTimer.Stop();
+        IsSimulationRunning = false;
+        _scanCycleEngine.Reset();
+        SimulationValues = new Dictionary<(Guid, string), bool>();
+        SimulationStatus = "Simulation stopped";
+    }
+
+    private TimeSpan ElapsedSinceLastScan()
+    {
+        var now = Stopwatch.GetTimestamp();
+        var elapsed = Stopwatch.GetElapsedTime(_lastScanTimestamp, now);
+        _lastScanTimestamp = now;
+        return elapsed;
+    }
+
+    private void RunSimulation(TimeSpan elapsedSincePreviousScan)
     {
         var project = new BlockProject
         {
@@ -197,12 +222,20 @@ public sealed class MainViewModel : INotifyPropertyChanged
             Connections = Connections.ToList()
         };
         var inputs = DigitalInputs.ToDictionary(item => item.BlockId, item => item.IsOn);
-        var result = _simulationEngine.Execute(project, inputs);
+        var result = _scanCycleEngine.ExecuteScan(project, inputs, elapsedSincePreviousScan);
 
-        SimulationValues = result.Values;
-        SimulationStatus = result.Succeeded
-            ? $"Running • {result.OutputValues.Count} output(s) evaluated"
-            : $"Simulation error • {string.Join(" | ", result.Errors)}";
+        SimulationValues = result.Simulation.Values;
+        if (result.Succeeded)
+        {
+            SimulationStatus =
+                $"Running • Scan {result.CycleNumber} • {result.Simulation.OutputValues.Count} output(s) evaluated";
+        }
+        else
+        {
+            _simulationTimer.Stop();
+            IsSimulationRunning = false;
+            SimulationStatus = $"Simulation error • {string.Join(" | ", result.Simulation.Errors)}";
+        }
     }
 
     private void AddBlock(object? parameter)
@@ -236,7 +269,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
     public void NewProject()
     {
-        IsSimulationRunning = false;
+        StopSimulation();
         Blocks.Clear();
         Connections.Clear();
         DigitalInputs.Clear();
@@ -262,7 +295,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
     public async Task LoadProjectAsync(string path, CancellationToken cancellationToken = default)
     {
-        IsSimulationRunning = false;
+        StopSimulation();
         var project = await _projectFileService.LoadAsync(path, cancellationToken);
         Blocks.Clear();
         foreach (var block in project.Blocks) Blocks.Add(block);
