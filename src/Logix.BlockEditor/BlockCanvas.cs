@@ -53,6 +53,21 @@ public sealed class BlockCanvas : FrameworkElement
     private bool _junctionMoved;
     private BlockConnection? _pendingBranchConnection;
     private Guid? _pendingBranchJunctionId;
+    private WireDragState? _wireDrag;
+
+    private sealed class WireDragState(
+        BlockConnection connection,
+        int segmentIndex,
+        Point[] originalRoute,
+        Point startPointer)
+    {
+        public BlockConnection Connection { get; } = connection;
+        public int SegmentIndex { get; } = segmentIndex;
+        public Point[] OriginalRoute { get; } = originalRoute;
+        public Point StartPointer { get; } = startPointer;
+        public WireJunction? FirstBend { get; set; }
+        public WireJunction? SecondBend { get; set; }
+    }
 
     public static readonly DependencyProperty BlocksProperty =
         DependencyProperty.Register(
@@ -445,10 +460,20 @@ public sealed class BlockCanvas : FrameworkElement
     private void DrawJunctions(DrawingContext dc)
     {
         if (Junctions is null) return;
+        var selectedBends = _selectedConnection?.JunctionIds.ToHashSet() ?? [];
         foreach (var junction in Junctions.DistinctBy(item => item.Id))
         {
-            dc.DrawEllipse(SelectedBrush, PortPen, new Point(junction.X, junction.Y), 5.5, 5.5);
-            dc.DrawEllipse(Brushes.White, null, new Point(junction.X, junction.Y), 1.5, 1.5);
+            var position = new Point(junction.X, junction.Y);
+            if (junction.IsConnectionPoint)
+            {
+                dc.DrawEllipse(SelectedBrush, PortPen, position, 5.5, 5.5);
+                dc.DrawEllipse(Brushes.White, null, position, 1.5, 1.5);
+            }
+            else if (selectedBends.Contains(junction.Id))
+            {
+                dc.DrawRectangle(BlockHeaderBrush, PortPen,
+                    new Rect(junction.X - 3.5, junction.Y - 3.5, 7, 7));
+            }
         }
     }
 
@@ -691,13 +716,13 @@ public sealed class BlockCanvas : FrameworkElement
         InvalidateVisual();
     }
 
-    private BlockConnection? HitTestConnection(Point worldPoint)
+    private (BlockConnection Connection, int SegmentIndex, Point[] Route)? HitTestWireSegment(Point worldPoint)
     {
         if (Connections is null || Blocks is null)
             return null;
 
         var lookup = Blocks.ToDictionary(block => block.Id);
-        BlockConnection? nearest = null;
+        (BlockConnection Connection, int SegmentIndex, Point[] Route)? nearest = null;
         var nearestDistance = 10.0;
 
         foreach (var connection in Connections)
@@ -708,20 +733,98 @@ public sealed class BlockCanvas : FrameworkElement
 
             var start = GetPortPosition(source, connection.SourcePort, true);
             var end = GetPortPosition(target, connection.TargetPort, false);
-            var index = Connections.IndexOf(connection);
-            var route = GetConnectionRoute(connection, start, end, index);
-            for (var segment = 1; segment < route.Length; segment++)
+            var route = GetConnectionRoute(connection, start, end, Connections.IndexOf(connection));
+            for (var segment = 0; segment < route.Length - 1; segment++)
             {
-                var distance = DistanceToSegment(worldPoint, route[segment - 1], route[segment]);
+                var distance = DistanceToSegment(worldPoint, route[segment], route[segment + 1]);
                 if (distance < nearestDistance)
                 {
                     nearestDistance = distance;
-                    nearest = connection;
+                    nearest = (connection, segment, route);
                 }
             }
         }
 
         return nearest;
+    }
+
+    private BlockConnection? HitTestConnection(Point worldPoint)
+        => HitTestWireSegment(worldPoint)?.Connection;
+
+    private Point[] MaterializeRoute(BlockConnection connection, Point[] route)
+    {
+        if (connection.JunctionIds.Count > 0 || Junctions is null)
+            return route;
+
+        foreach (var point in route.Skip(1).SkipLast(1))
+        {
+            var bend = new WireJunction
+            {
+                X = point.X,
+                Y = point.Y,
+                IsConnectionPoint = false
+            };
+            Junctions.Add(bend);
+            connection.JunctionIds.Add(bend.Id);
+        }
+
+        return route;
+    }
+
+    private void BeginWireSegmentDrag(
+        (BlockConnection Connection, int SegmentIndex, Point[] Route) hit,
+        Point pointer)
+    {
+        if (Junctions is null)
+            return;
+
+        _wireDrag = new WireDragState(hit.Connection, hit.SegmentIndex, hit.Route, pointer);
+        _selectedConnection = hit.Connection;
+        CaptureMouse();
+        InvalidateVisual();
+    }
+
+    private void UpdateWireSegmentDrag(Point pointer)
+    {
+        if (_wireDrag is not { } drag || Junctions is null)
+            return;
+
+        if ((pointer - drag.StartPointer).Length < 4)
+            return;
+
+        if (drag.FirstBend is null || drag.SecondBend is null)
+        {
+            var route = MaterializeRoute(drag.Connection, drag.OriginalRoute);
+            var first = route[drag.SegmentIndex];
+            var second = route[drag.SegmentIndex + 1];
+            drag.FirstBend = new WireJunction { X = first.X, Y = first.Y, IsConnectionPoint = false };
+            drag.SecondBend = new WireJunction { X = second.X, Y = second.Y, IsConnectionPoint = false };
+            Junctions.Add(drag.FirstBend);
+            Junctions.Add(drag.SecondBend);
+            drag.Connection.JunctionIds.Insert(drag.SegmentIndex, drag.FirstBend.Id);
+            drag.Connection.JunctionIds.Insert(drag.SegmentIndex + 1, drag.SecondBend.Id);
+        }
+
+        var world = ToWorld(pointer);
+        var firstPoint = drag.OriginalRoute[drag.SegmentIndex];
+        var secondPoint = drag.OriginalRoute[drag.SegmentIndex + 1];
+        var isHorizontal = Math.Abs(secondPoint.X - firstPoint.X) >=
+                           Math.Abs(secondPoint.Y - firstPoint.Y);
+
+        if (isHorizontal)
+        {
+            var y = Math.Round(world.Y / 12) * 12;
+            drag.FirstBend.Y = y;
+            drag.SecondBend.Y = y;
+        }
+        else
+        {
+            var x = Math.Round(world.X / 12) * 12;
+            drag.FirstBend.X = x;
+            drag.SecondBend.X = x;
+        }
+
+        InvalidateVisual();
     }
 
     private static double DistanceToSegment(Point point, Point start, Point end)
@@ -733,6 +836,17 @@ public sealed class BlockCanvas : FrameworkElement
 
         var t = Math.Clamp(Vector.Multiply(point - start, segment) / lengthSquared, 0, 1);
         return (point - (start + t * segment)).Length;
+    }
+
+    private static Point ProjectOntoSegment(Point point, Point start, Point end)
+    {
+        var segment = end - start;
+        var lengthSquared = segment.LengthSquared;
+        if (lengthSquared < 0.0001)
+            return start;
+
+        var t = Math.Clamp(Vector.Multiply(point - start, segment) / lengthSquared, 0, 1);
+        return start + t * segment;
     }
 
     private Point ToWorld(Point screenPoint)
@@ -799,12 +913,23 @@ public sealed class BlockCanvas : FrameworkElement
         }
 
         var block = HitTestBlock(world);
-        var wire = block is null ? HitTestConnection(world) : null;
-        if (e.ClickCount == 2 && wire is not null && Junctions is not null)
+        var wireHit = block is null ? HitTestWireSegment(world) : null;
+        var wire = wireHit?.Connection;
+        if (e.ClickCount == 2 && wireHit is { } hit && Junctions is not null)
         {
-            var node = new WireJunction { X = Math.Round(world.X / 12) * 12, Y = Math.Round(world.Y / 12) * 12 };
+            var route = MaterializeRoute(hit.Connection, hit.Route);
+            var first = route[hit.SegmentIndex];
+            var second = route[hit.SegmentIndex + 1];
+            var projected = ProjectOntoSegment(world, first, second);
+            var node = new WireJunction
+            {
+                X = projected.X,
+                Y = projected.Y,
+                IsConnectionPoint = true
+            };
             Junctions.Add(node);
-            wire.JunctionIds.Add(node.Id);
+            hit.Connection.JunctionIds.Insert(hit.SegmentIndex, node.Id);
+            _selectedConnection = hit.Connection;
             InvalidateVisual();
             e.Handled = true;
             base.OnMouseLeftButtonDown(e);
@@ -821,6 +946,8 @@ public sealed class BlockCanvas : FrameworkElement
 
         if (wire is not null)
         {
+            if (wireHit is { } selectedWireHit)
+                BeginWireSegmentDrag(selectedWireHit, pointer);
             e.Handled = true;
             InvalidateVisual();
             base.OnMouseLeftButtonDown(e);
@@ -858,6 +985,10 @@ public sealed class BlockCanvas : FrameworkElement
             _draggingJunction.Y = Math.Round((world.Y - _junctionDragOffset.Y) / 12) * 12;
             _junctionMoved = true;
             InvalidateVisual();
+        }
+        else if (_wireDrag is not null && e.LeftButton == MouseButtonState.Pressed)
+        {
+            UpdateWireSegmentDrag(pointer);
         }
         else if (_draggingBlock is not null && e.LeftButton == MouseButtonState.Pressed)
         {
@@ -903,7 +1034,11 @@ public sealed class BlockCanvas : FrameworkElement
             _pendingBranchJunctionId = _pendingBranchConnection is null ? null : _draggingJunction.Id;
             _pendingSource = null;
         }
+        if (_draggingJunction is not null && !_junctionMoved)
+            _draggingJunction.IsConnectionPoint = true;
+
         _draggingJunction = null;
+        _wireDrag = null;
         if (!_isPanning)
             ReleaseMouseCapture();
 
