@@ -57,7 +57,7 @@
             <DockPanel>
                 <TextBlock Text="{Binding ProjectName}" FontWeight="SemiBold" />
                 <TextBlock DockPanel.Dock="Right"
-                           Text="Ready  |  Wheel: zoom  |  Middle mouse: pan  |  Double-click wire: add node  |  Drag node: reroute  |  Click node, then input: branch"
+                           Text="Ready  |  Wheel: zoom  |  Middle mouse: pan  |  Double-click wire: add junction  |  Drag junction: branch point  |  Drag wire segment: reroute  |  Click junction, then input: branch"
                            Foreground="{StaticResource SecondaryText}" />
             </DockPanel>
         </Border>
