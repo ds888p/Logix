@@ -57,7 +57,7 @@
             <DockPanel>
                 <TextBlock Text="{Binding ProjectName}" FontWeight="SemiBold" />
                 <TextBlock DockPanel.Dock="Right"
-                           Text="Ready  |  Wheel: zoom  |  Middle mouse: pan"
+                           Text="Ready  |  Wheel: zoom  |  Middle mouse: pan  |  Double-click wire: add node  |  Drag node: reroute"
                            Foreground="{StaticResource SecondaryText}" />
             </DockPanel>
         </Border>
@@ -184,6 +184,7 @@
                 <editor:BlockCanvas x:Name="EditorSurface"
                                     Blocks="{Binding Blocks}"
                                     Connections="{Binding Connections}"
+                                    Junctions="{Binding Junctions}"
                                     SelectedBlock="{Binding SelectedBlock, Mode=TwoWay}"
                                     SimulationValues="{Binding SimulationValues}"
                                     CounterValues="{Binding CounterValues}"
