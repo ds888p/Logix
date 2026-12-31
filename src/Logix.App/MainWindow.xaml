@@ -86,6 +86,14 @@
                             <Button Content="＋  SUB" Command="{Binding AddBlockCommand}" CommandParameter="Subtract" HorizontalContentAlignment="Left" />
                             <Button Content="＋  MUL" Command="{Binding AddBlockCommand}" CommandParameter="Multiply" HorizontalContentAlignment="Left" />
                             <Button Content="＋  DIV" Command="{Binding AddBlockCommand}" CommandParameter="Divide" HorizontalContentAlignment="Left" />
+                            <TextBlock Text="Project tags" FontWeight="SemiBold" Margin="4,16,4,5" />
+                            <Button Content="＋  Read BOOL tag" Command="{Binding AddBlockCommand}" CommandParameter="BooleanTagRead" HorizontalContentAlignment="Left" />
+                            <Button Content="＋  Write BOOL tag" Command="{Binding AddBlockCommand}" CommandParameter="BooleanTagWrite" HorizontalContentAlignment="Left" />
+                            <Button Content="＋  Read INT tag" Command="{Binding AddBlockCommand}" CommandParameter="IntegerTagRead" HorizontalContentAlignment="Left" />
+                            <Button Content="＋  Write INT tag" Command="{Binding AddBlockCommand}" CommandParameter="IntegerTagWrite" HorizontalContentAlignment="Left" />
+                            <Button Content="＋  Read REAL tag" Command="{Binding AddBlockCommand}" CommandParameter="RealTagRead" HorizontalContentAlignment="Left" />
+                            <Button Content="＋  Write REAL tag" Command="{Binding AddBlockCommand}" CommandParameter="RealTagWrite" HorizontalContentAlignment="Left" />
+
                             <TextBlock Text="Comparisons" FontWeight="SemiBold" Margin="4,16,4,5" />
                             <Button Content="＋  Greater than (&gt;)" Command="{Binding AddBlockCommand}" CommandParameter="GreaterThan" HorizontalContentAlignment="Left" />
                             <Button Content="＋  Greater or equal (&gt;=)" Command="{Binding AddBlockCommand}" CommandParameter="GreaterOrEqual" HorizontalContentAlignment="Left" />
@@ -240,6 +248,30 @@
                                    TextWrapping="Wrap" Margin="0,4,0,0" />
                         <TextBlock Text="{Binding TagNameValidationMessage}"
                                    Foreground="#E6A15A" TextWrapping="Wrap" Margin="0,5,0,0" />
+                    </StackPanel>
+
+                    <StackPanel Margin="0,0,0,14">
+                        <StackPanel.Style>
+                            <Style TargetType="StackPanel">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsTagAccessBlockSelected}" Value="True">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </StackPanel.Style>
+                        <TextBlock Text="Project tag" Foreground="{StaticResource SecondaryText}" />
+                        <ComboBox ItemsSource="{Binding AvailableProjectTags}"
+                                  SelectedItem="{Binding SelectedProjectTag, Mode=TwoWay}"
+                                  DisplayMemberPath="Name"
+                                  Margin="0,5,0,0" />
+                        <TextBlock Text="Only tags with the matching data type are listed."
+                                   Foreground="{StaticResource SecondaryText}" FontSize="10"
+                                   TextWrapping="Wrap" Margin="0,4,0,0" />
+                        <TextBlock Text="Create a matching tag in PROJECT TAGS if the list is empty."
+                                   Foreground="#E6A15A" FontSize="10"
+                                   TextWrapping="Wrap" Margin="0,4,0,0" />
                     </StackPanel>
 
                     <StackPanel Margin="0,0,0,14">
