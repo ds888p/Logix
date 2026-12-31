@@ -78,6 +78,13 @@
                             <Button Content="＋  SUB" Command="{Binding AddBlockCommand}" CommandParameter="Subtract" HorizontalContentAlignment="Left" />
                             <Button Content="＋  MUL" Command="{Binding AddBlockCommand}" CommandParameter="Multiply" HorizontalContentAlignment="Left" />
                             <Button Content="＋  DIV" Command="{Binding AddBlockCommand}" CommandParameter="Divide" HorizontalContentAlignment="Left" />
+                            <TextBlock Text="Comparisons" FontWeight="SemiBold" Margin="4,16,4,5" />
+                            <Button Content="＋  Greater than (&gt;)" Command="{Binding AddBlockCommand}" CommandParameter="GreaterThan" HorizontalContentAlignment="Left" />
+                            <Button Content="＋  Greater or equal (&gt;=)" Command="{Binding AddBlockCommand}" CommandParameter="GreaterOrEqual" HorizontalContentAlignment="Left" />
+                            <Button Content="＋  Less than (&lt;)" Command="{Binding AddBlockCommand}" CommandParameter="LessThan" HorizontalContentAlignment="Left" />
+                            <Button Content="＋  Less or equal (&lt;=)" Command="{Binding AddBlockCommand}" CommandParameter="LessOrEqual" HorizontalContentAlignment="Left" />
+                            <Button Content="＋  Equal (=)" Command="{Binding AddBlockCommand}" CommandParameter="Equal" HorizontalContentAlignment="Left" />
+                            <Button Content="＋  Not equal (&lt;&gt;)" Command="{Binding AddBlockCommand}" CommandParameter="NotEqual" HorizontalContentAlignment="Left" />
                         </StackPanel>
                     </ScrollViewer>
                 </DockPanel>
